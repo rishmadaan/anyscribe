@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<!-- anyscribe social preview: source of landing/assets/social-preview.png (this file: docs/building/social-preview.html), also uploaded as the GitHub repo social preview (Settings > General > Social preview). Screenshot it at exactly 1280x640 to regenerate. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@200..900&family=Instrument+Serif:ital@0;1&family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=block" rel="stylesheet">
+<style>
+html, body { margin: 0; }
+body {
+  width: 1280px; height: 640px; overflow: hidden; box-sizing: border-box;
+  background: radial-gradient(ellipse 900px 520px at 100% 0%, rgba(245,165,36,0.10), transparent 62%), #0E0D0B;
+  color: #ECE8DC; font-family: "Geist", sans-serif; -webkit-font-smoothing: antialiased;
+  padding: 72px 88px 0; display: flex; flex-direction: column;
+}
+.brand { display: flex; align-items: center; gap: 22px; font-family: "Unbounded", sans-serif; font-weight: 500; font-size: 40px; letter-spacing: -0.015em; }
+.lamp { width: 20px; height: 20px; border-radius: 50%; background: #F5A524; box-shadow: 0 0 18px rgba(245,165,36,0.6), 0 0 40px rgba(245,165,36,0.3); }
+h1 { margin: 48px 0 28px; font-family: "Unbounded", sans-serif; font-weight: 300; font-size: 76px; line-height: 1.02; letter-spacing: -0.045em; max-width: 1100px; }
+h1 .it { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+h1 .amber { color: #F5A524; }
+.line { margin: 0; font-size: 34px; line-height: 1.35; color: #B6AE9D; max-width: 1060px; text-wrap: balance; }
+.foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; padding: 0 0 40px; font-family: "Geist Mono", monospace; font-size: 24px; color: #8D8574; letter-spacing: 0.04em; }
+svg { display: block; width: 100%; height: 56px; margin: 0 0 28px; }
+svg path { stroke: #F5A524; stroke-width: 1.6; fill: none; opacity: 0.55; }
+</style>
+</head>
+<body>
+<div class="brand"><span class="lamp"></span>anyscribe</div>
+<h1>Study any reel or video <span class="it">as</span> <span class="amber">text.</span></h1>
+<p class="line">YouTube, Instagram and audio into searchable notes, including Hindi and Hinglish.</p>
+<div style="margin-top:auto">
+  <svg viewBox="0 0 1104 56" preserveAspectRatio="none" aria-hidden="true"><path id="w" d=""/></svg>
+  <div class="foot"><span>CLI · local dashboard · MCP server</span><span>anyscribe.vercel.app</span></div>
+</div>
+<script>
+// a fixed waveform like the landing page's hero ornament (deterministic, so the image regenerates identically)
+let d = "M0 28";
+for (let x = 0; x <= 1104; x += 6) d += ` L${x} ${(28 + Math.sin(x / 23) * Math.sin(x / 97) * 22 * Math.abs(Math.sin(x / 310))).toFixed(1)}`;
+document.getElementById("w").setAttribute("d", d);
+</script>
+</body>
+</html>

@@ -1092,3 +1092,6 @@ Run `anyscribe doctor` and include its full output when you
 [open an issue](https://github.com/rishmadaan/anyscribe/issues). It covers
 dependencies, config, install type, and version — everything needed to reproduce
 your setup, and nothing sensitive.
+
+A question that is not a bug, or an idea? Ask in
+[Discussions](https://github.com/rishmadaan/anyscribe/discussions).

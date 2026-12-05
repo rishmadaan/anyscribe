@@ -9,6 +9,10 @@ The independently installed Claude skill carries its own copy of `LICENSE` and
 a copyright/license grant in `SKILL.md`. Keep its license text identical to the
 root license; `tests/test_skill_license.py` checks both consistency and installation.
 
+Questions, ideas and things you built with anyscribe go in
+[Discussions](https://github.com/rishmadaan/anyscribe/discussions); bugs go in
+[issues](https://github.com/rishmadaan/anyscribe/issues).
+
 ## Build from source
 
 Use Python 3.11+ and Node.js 22.12+ (the release workflow uses Node 22).

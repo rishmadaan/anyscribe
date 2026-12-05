@@ -8,6 +8,11 @@
 <meta property="og:title" content="anyscribe: study any reel or video as text" />
 <meta property="og:description" content="Turn any reel, video or recording into clean, searchable text on your own machine, in English, Hindi or Hinglish. A local dashboard, a full CLI, or your AI agent runs it for you." />
 <meta property="og:type" content="website" />
+<meta property="og:image" content="https://anyscribe.vercel.app/assets/social-preview.png" />
+<meta property="og:image:width" content="1280" />
+<meta property="og:image:height" content="640" />
+<meta property="og:image:alt" content="anyscribe: study any reel or video as text. YouTube, Instagram and audio into searchable notes, including Hindi and Hinglish." />
+<meta name="twitter:card" content="summary_large_image" />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230E0D0B'/><circle cx='16' cy='16' r='4.5' fill='%23F5A524'/></svg>" />
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -178,6 +183,11 @@
     nav.links { gap: 14px; font-size: 13px; }
     nav.links a[href="#agent"] { display: none; }
     .gh-pill { padding: 8px 12px; font-size: 12px; }
+  }
+  /* the smallest phones: the name on its own row, the links on a row below */
+  @media (max-width: 359px) {
+    .nav-inner { height: auto; flex-wrap: wrap; row-gap: 6px; padding-top: 12px; padding-bottom: 10px; }
+    nav.links { width: 100%; justify-content: space-between; }
   }
 
   /* --- HERO ----------------------------------------------------- */
@@ -2077,6 +2087,7 @@
       <div class="foot-col">
         <h5>Project</h5>
         <ul>
+          <li><a href="https://github.com/rishmadaan/anyscribe/discussions" target="_blank" rel="noopener">Discussions</a></li>
           <li><a href="https://github.com/rishmadaan/anyscribe/issues" target="_blank" rel="noopener">Report an issue</a></li>
           <li><a href="https://github.com/rishmadaan/anyscribe/blob/main/LICENSE" target="_blank" rel="noopener">AGPL-3.0-or-later licence</a></li>
           <li><a href="https://pypi.org/project/anyscribe/" target="_blank" rel="noopener">Version history</a></li>

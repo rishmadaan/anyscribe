@@ -87,16 +87,20 @@ This is the only place the app checks for updates without the user explicitly ru
 
 **File:** `.github/workflows/publish.yml`
 
-When you push a tag matching `v*`, GitHub Actions runs these steps in order. A failure in steps 1 to 7 stops the release before anything reaches PyPI; step 9 runs after the upload, so if it fails the package is live and only the GitHub Release is missing (see release-checklist step 6):
-1. Lints (`ruff check src tests scripts`) and runs `pytest`, with the `[dev,mcp]` extras installed
-2. Rebuilds the frontend (`npm ci`, `npm run lint`, `npm run build`) and checks the committed bundle in `src/anyscribe/web/static` is current
-3. Runs `scripts/check-docs.py` (version and capability drift gates)
-4. Renders the docs (`scripts/build-docs.py`) and checks `git diff --exit-code landing/docs`
-5. Rehearses the app-home migration (`scripts/rehearse-migration.sh`)
-6. Builds the package (`python -m build`)
-7. Verifies the tag matches `pyproject.toml` version (fails if mismatched)
-8. Publishes to PyPI via trusted publishing (no API token in secrets needed after setup)
-9. Creates the GitHub Release with generated notes (`gh release create --generate-notes`)
+When you push a tag matching `v*`, GitHub Actions runs three jobs side by side:
+- **python:** lints (`ruff check src tests scripts`), runs the tests on every CPU (`pytest -n auto --dist loadfile`) with the `[dev,mcp]` extras installed, runs `scripts/check-docs.py` (version and capability drift gates), renders the docs (`scripts/build-docs.py`) and checks `landing/docs` is current
+- **frontend:** rebuilds the frontend (`npm ci`, `npm run lint`, `npm run build`) and checks the committed bundle in `src/anyscribe/web/static` is current
+- **migration:** rehearses the app-home migration (`scripts/rehearse-migration.sh`)
+
+Both "is current" checks also fail on a new file that was never committed.
+
+When all three have passed, and only then, the **publish** job starts from a clean copy of the tag:
+1. Verifies the tag matches `pyproject.toml` version (fails if mismatched)
+2. Builds the package (`python -m build`)
+3. Publishes to PyPI via trusted publishing (no API token in secrets needed after setup)
+4. Creates the GitHub Release with generated notes (`gh release create --generate-notes`)
+
+A failure before step 3 stops the release before anything reaches PyPI. Step 4 runs after the upload, so if it fails the package is live and only the GitHub Release is missing (see release-checklist step 6).
 
 **Setup (one-time):** Configure trusted publishing on [pypi.org](https://pypi.org/manage/project/anyscribe/settings/publishing/) — add GitHub as a trusted publisher with repository `rishmadaan/anyscribe`, workflow `publish.yml`.
 

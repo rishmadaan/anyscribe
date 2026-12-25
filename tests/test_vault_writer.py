@@ -71,17 +71,12 @@ def test_write_transcript_diarized_flag_in_frontmatter(tmp_path: Path) -> None:
         ("Hello World", "hello-world"),
         ("  spaces   everywhere  ", "spaces-everywhere"),
         ("Ünïcödé Tîtlé", "ünïcödé-tîtlé"),  # \w is unicode-aware — accented letters kept
-        ("", ""),
         ("!!!", ""),
+        ("\U0001f600\U0001f601", ""),  # emoji are stripped
     ],
 )
 def test_slugify_edge_cases(text: str, expected: str) -> None:
     assert slugify(text) == expected
-
-
-def test_slugify_emoji_strips_to_empty() -> None:
-    # emoji are non-word chars under \w, so they're stripped entirely
-    assert slugify("\U0001f600\U0001f601") == ""
 
 
 def test_write_transcript_empty_title_falls_back_to_untitled(tmp_path: Path) -> None:

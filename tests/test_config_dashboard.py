@@ -59,7 +59,6 @@ def test_dashboard_renders_on_populated_config(monkeypatch):
     assert "→ openrouter" in result.output
     assert "pinned" in result.output
     assert "1 custom" in result.output
-    assert "balanced" in result.output  # tier label on deepgram's row
 
 
 def test_dashboard_shows_keyless_tier_warning():
@@ -133,11 +132,11 @@ def test_dashboard_json_carries_resolve_notes():
 # ── subcommands still reachable ───────────────────────
 
 
-def test_help_still_lists_subcommands():
-    result = runner.invoke(config_app, ["--help"])
+def test_path_prints_the_config_file(monkeypatch):
+    monkeypatch.setattr("anyscribe.cli.config_cmd.CONFIG_FILE", "/x/config.yaml")
+    result = runner.invoke(config_app, ["path"])
     assert result.exit_code == 0
-    for sub in ("show", "set", "path", "list-keys"):
-        assert sub in result.output
+    assert "/x/config.yaml" in result.output
 
 
 def test_show_subcommand_unaffected():

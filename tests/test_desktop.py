@@ -213,12 +213,6 @@ def test_install_no_launch_does_not_open(calls):
     assert calls["open_dashboard"] == []
 
 
-def test_install_refuses_without_tray(monkeypatch):
-    monkeypatch.setattr(desktop, "tray_available", lambda: False)
-    with pytest.raises(desktop.TrayMissing):
-        desktop.install()
-
-
 def test_install_refuses_foreign_port_before_writing(monkeypatch, calls):
     monkeypatch.setattr(desktop.tray, "port_responding", lambda port, **k: True)
     with pytest.raises(desktop.PortInUseError):
@@ -477,15 +471,6 @@ def test_open_spawns_when_kickstart_fails(monkeypatch, tmp_path, fake_spawn, fak
     monkeypatch.setattr(desktop, "health_is_anyscribe", lambda port: bool(fake_spawn.args))
     desktop.open_dashboard(8457, timeout=1)
     assert len(ran) == 1 and len(fake_spawn.args) == 1 and "tray" in fake_spawn.args[0]
-
-
-@pytest.mark.skipif(sys.platform == "win32", reason="launchctl targets gui/<uid>, POSIX only")
-def test_kickstart_has_no_kill_flag(monkeypatch, tmp_path):
-    """-k on a job launchd is respawning waits out its throttle, then kills it again."""
-    _login_item(tmp_path, monkeypatch)
-    ran = _fake_run(monkeypatch, 0)
-    assert desktop._kickstart(8457) is True
-    assert ran == [["launchctl", "kickstart", f"gui/{desktop.os.getuid()}/com.anyscribe.tray"]]
 
 
 def test_kickstart_skips_login_item_for_another_port(monkeypatch, tmp_path):

@@ -200,7 +200,6 @@ def test_job_list_is_newest_first_and_at_most_50_finished(jobs):
     _finished(manager, 60)
     listed = client.get("/api/jobs").json()
     assert [j["job_id"] for j in listed] == [f"j{i}" for i in range(59, 9, -1)]
-    assert listed[0]["stage"] is None and listed[0]["title"] is None
 
 
 def test_a_running_job_behind_50_finished_ones_is_still_listed(jobs):

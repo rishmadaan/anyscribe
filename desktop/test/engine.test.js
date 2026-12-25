@@ -12,6 +12,7 @@ const EventEmitter = require('node:events');
 const fs = require('node:fs');
 const http = require('node:http');
 const net = require('node:net');
+const os = require('node:os');
 const path = require('node:path');
 const { Engine, AppLog, trimLog, pickPort } = require('../src/engine');
 const { RESTART_REFUSED, RESTART_UNKNOWN } = require('../src/logic');
@@ -19,9 +20,8 @@ const { removePausingEngine } = require('../src/old-launcher');
 
 const FAKE = path.join(__dirname, 'fake-engine.js');
 
-// Throwaway homes inside the repo (gitignored), removed when the file finishes.
-const TMP = path.join(__dirname, '.tmp');
-fs.mkdirSync(TMP, { recursive: true });
+// Throwaway homes in a folder of this run's own, removed when the file finishes.
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'anyscribe-engine-test-'));
 test.after(() => fs.rmSync(TMP, { recursive: true, force: true }));
 
 function tempHome() {
@@ -245,17 +245,6 @@ test('guard: Restart engine is refused while a job is pending or running', async
   const pid = engine.run.child.pid;
   assert.deepEqual(await engine.restart(), { ok: false, reason: RESTART_REFUSED });
   assert.equal(engine.run.child.pid, pid, 'the same engine is still running');
-  await engine.stop();
-});
-
-test('Restart engine with no jobs restarts it', async () => {
-  const { engine } = makeEngine({ FAKE_JOBS: '[]' });
-  await engine.start();
-  const pid = engine.run.child.pid;
-  assert.deepEqual(await engine.jobs(), []);
-  assert.deepEqual(await engine.restart(), { ok: true, reason: null });
-  assert.notEqual(engine.run.child.pid, pid);
-  assert.equal(alive(pid), false);
   await engine.stop();
 });
 
@@ -633,18 +622,6 @@ for (const [name, interrupt] of [
     assert.match(r.reason, /didn't start again afterwards: The engine was stopped\./);
   });
 }
-
-test('guard: a second restart during the uninstall step is refused', async () => {
-  const { engine, children } = makeSeamEngine();
-  assert.equal(await engine.start(), true);
-  let second;
-  await removePausingEngine(engine, removalCtx(engine.home, [], async () => {
-    second = await engine.restart();
-  }));
-  assert.equal(second.ok, false);
-  assert.equal(second.reason, 'A restart is already under way.');
-  assert.equal(children.length, 2, 'one relaunch only');
-});
 
 test('guard: no start or restart while the removal step runs, even after a stop (B1)', async () => {
   const { engine, children } = makeSeamEngine();

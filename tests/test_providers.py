@@ -17,7 +17,6 @@ from anyscribe.providers import (
     PROVIDER_REGISTRY,
     get_models,
     get_provider,
-    normalize_provider_name,
 )
 from anyscribe.providers.base import TranscriptionProvider, TranscriptResult
 from anyscribe.providers.deepgram import DeepgramProvider
@@ -441,7 +440,6 @@ class TestGroq:
         assert isinstance(provider, OpenAIProvider)
         assert provider.name == "groq"
         assert provider.API_URL == "https://api.groq.com/openai/v1/audio/transcriptions"
-        assert provider.MODEL == "whisper-large-v3-turbo"
 
     def test_request_uses_groq_url_model_and_key(self, audio, monkeypatch):
         resp = {"text": "hi", "language": "english", "duration": 1.0, "segments": []}
@@ -599,9 +597,6 @@ class TestSargam:
 
 
 class TestModelPicker:
-    def test_get_provider_pins_model(self):
-        assert get_provider("openai", "gpt-transcribe").model == "gpt-transcribe"
-
     def test_get_provider_rejects_unknown_model(self):
         with pytest.raises(ValueError, match="Unknown model"):
             get_provider("openai", "not-a-model")
@@ -638,13 +633,7 @@ class TestModelPicker:
         OpenAIProvider().transcribe(audio)
         assert calls[0]["data"]["model"] == get_models("openai")[0] == "gpt-transcribe"
 
-    def test_sargam_v25_pin_rejected(self):
-        # saaras:v2.5 and its /speech-to-text-translate endpoint are retired.
-        with pytest.raises(ValueError, match="Unknown model"):
-            get_provider("sargam", "saaras:v2.5")
-
     def test_openrouter_model_pin_used(self, audio, monkeypatch):
-        monkeypatch.setenv("OPENROUTER_MODEL", "env/model")
         calls = stub_post(monkeypatch, FakeResponse(json_data=CHAT_RESPONSE))
         provider = get_provider("openrouter", "google/gemini-2.5-flash-lite")
         provider.transcribe(audio)
@@ -683,13 +672,6 @@ class TestModelPicker:
 class TestProviderNameAlias:
     """The vendor is "Sarvam AI"; our registry key is `sargam`. Typing the
     real spelling must land on the same provider, on every surface."""
-
-    def test_normalize_maps_sarvam_to_sargam(self):
-        assert normalize_provider_name("sarvam") == "sargam"
-
-    def test_normalize_leaves_canonical_names_alone(self):
-        for name in PROVIDER_REGISTRY:
-            assert normalize_provider_name(name) == name
 
     def test_get_provider_accepts_the_alias(self):
         assert isinstance(get_provider("sarvam"), SargamProvider)

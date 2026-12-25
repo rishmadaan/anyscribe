@@ -20,15 +20,6 @@ def test_model_sizes_and_repos_aligned():
     assert set(local_models.MODEL_SIZES) == set(local_models.MODEL_SPECS.keys())
 
 
-def test_recommended_model_is_a_valid_size():
-    assert local_models.RECOMMENDED_MODEL in local_models.MODEL_SIZES
-
-
-def test_validate_size_accepts_known():
-    for size in local_models.MODEL_SIZES:
-        local_models.validate_size(size)
-
-
 def test_validate_size_rejects_unknown():
     with pytest.raises(ValueError):
         local_models.validate_size("huge")

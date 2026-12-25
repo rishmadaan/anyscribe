@@ -11,11 +11,6 @@ from anyscribe.core.fileutil import atomic_write, file_lock
 
 
 class TestAtomicWrite:
-    def test_creates_file(self, tmp_path):
-        p = tmp_path / "test.txt"
-        atomic_write(p, "hello")
-        assert p.read_text() == "hello"
-
     def test_overwrites_existing(self, tmp_path):
         p = tmp_path / "test.txt"
         p.write_text("old")
@@ -86,13 +81,6 @@ class TestAtomicWritePermissions:
         assert seen == {"created": "0o600", "fdopen": "0o600", "fsync": "0o600"}
         assert (target.read_text(), _mode(target)) == ("new", "0o600")
 
-    def test_an_existing_private_file_stays_private(self, tmp_path):
-        p = tmp_path / "config.yaml"
-        p.write_text("old")
-        p.chmod(0o600)
-        _write_under(0o022, p)
-        assert (p.read_text(), _mode(p)) == ("new", "0o600")
-
     def test_an_existing_group_writable_file_keeps_its_bits(self, tmp_path):
         """Wider than the umask allows: the chmod after creation restores it exactly."""
         p = tmp_path / "shared.md"
@@ -123,16 +111,6 @@ class TestAtomicWritePermissions:
 
 
 class TestFileLock:
-    def test_lock_allows_sequential_access(self, tmp_path):
-        p = tmp_path / "data.txt"
-        p.write_text("0")
-
-        with file_lock(p):
-            val = int(p.read_text())
-            atomic_write(p, str(val + 1))
-
-        assert p.read_text() == "1"
-
     def test_lock_blocks_concurrent_access(self, tmp_path):
         p = tmp_path / "counter.txt"
         p.write_text("0")

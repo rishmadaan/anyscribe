@@ -43,6 +43,22 @@ jobs:
       - name: Test
         run: pytest
 
+  # Beside the tests, not after them: neither needs the other's result.
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install build tool
+        run: python -m pip install build
+
       - name: Build package
         run: python -m build
 

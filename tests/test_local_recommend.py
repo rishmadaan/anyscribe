@@ -68,7 +68,7 @@ def test_mix_gets_parakeet_plus_turbo_with_sizes_and_the_hinglish_line():
     assert r["download_mb"] == 670 + 1600 + 75
 
 
-@pytest.mark.parametrize("answer", ["english", "indian"])
+@pytest.mark.parametrize("answer", list(LANGUAGE_ANSWERS))
 def test_under_4gb_ram_gets_base_for_any_language(answer):
     r = recommend(answer, hw(ram=3))
     assert (r["primary"], r["also"]) == ("base", [])

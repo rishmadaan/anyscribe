@@ -140,7 +140,7 @@ def test_provider_models_null_yaml_coerced_to_empty_dict():
     # crash `.get()` lookups in the orchestrator.
     from anyscribe.config.settings import Settings
 
-    for bad in (None, ["x"]):
+    for bad in (None, "hello", 7, ["x"]):
         s = Settings.from_dict({"provider_models": bad})
         assert s.provider_models == {}
     s = Settings.from_dict({"provider_models": {"openai": "gpt-transcribe"}})
@@ -151,7 +151,7 @@ def test_extra_models_coerced_to_dict_of_lists():
     from anyscribe.config.settings import Settings
 
     assert Settings().extra_models == {}
-    for bad in (None, ["x"]):
+    for bad in (None, "hello", 7, ["x"]):
         assert Settings.from_dict({"extra_models": bad}).extra_models == {}
     # Non-list values are dropped; list entries are stringified.
     s = Settings.from_dict({"extra_models": {"openrouter": ["a/b", 7], "openai": "nope"}})

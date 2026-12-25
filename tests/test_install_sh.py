@@ -37,6 +37,10 @@ def test_tray_extra_is_installed_on_pip_path():
     assert 'local pip_cmd="anyscribe[tray]"' in SRC
 
 
+def test_homebrew_prompt_warns_about_password_and_time():
+    assert "ask for your Mac password and can take 10-20 minutes" in SRC
+
+
 def test_skipped_pipx_launch_does_not_claim_ready(tmp_path):
     # --ui with pipx but no anyscribe executable: must not print the "ready" banner.
     bash = shutil.which("bash")

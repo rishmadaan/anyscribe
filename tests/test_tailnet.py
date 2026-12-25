@@ -143,7 +143,7 @@ def test_mac_app_bundle_cli_is_found(monkeypatch, tmp_path):
     assert tailnet.find_cli() is None
 
 
-@pytest.mark.parametrize("backend,rc", [("Stopped", 0), ("Running", 1)])
+@pytest.mark.parametrize("backend,rc", [("Stopped", 0), ("NeedsLogin", 0), ("Running", 1)])
 def test_not_running_or_signed_out(fake, backend, rc):
     fake.backend, fake.status_rc = backend, rc
     status = tailnet.start(8467)

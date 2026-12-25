@@ -149,9 +149,6 @@ def test_dry_run_writes_nothing_but_describes_moves(home):
     assert "nothing written" in result.output
 
 
-# --- 4. ~/.claude.json missing --------------------------------------------
-
-
 # --- 5. ~/.claude.json malformed ------------------------------------------
 
 

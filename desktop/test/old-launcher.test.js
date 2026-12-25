@@ -24,7 +24,10 @@ async function liveTray(args) {
   const script = "process.stdout.write('ready'); setInterval(() => {}, 1 << 30)";
   const tray = spawn(process.execPath, ['-e', script, '--', '-m', 'anyscribe', 'tray', ...args], { stdio: ['ignore', 'pipe', 'ignore'] });
   started.push(tray);
-  await new Promise((r) => tray.stdout.once('data', r));
+  await new Promise((resolve, reject) => {
+    tray.stdout.once('data', resolve);
+    tray.once('exit', () => reject(new Error('the stand-in tray exited before it was ready')));
+  });
   return tray;
 }
 

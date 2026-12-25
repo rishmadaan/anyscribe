@@ -10,6 +10,7 @@ const assert = require('node:assert/strict');
 const childProcess = require('node:child_process');
 const EventEmitter = require('node:events');
 const fs = require('node:fs');
+const http = require('node:http');
 const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
@@ -276,6 +277,7 @@ test('jobs: a list that cannot be read is unknown (null), never empty (C1)', asy
   const cases = [
     ['timeout', { FAKE_JOBS: '[]', FAKE_JOBS_DELAY_MS: '3000' }],
     ['HTTP 500', { FAKE_JOBS: '[]', FAKE_JOBS_STATUS: '500' }],
+    ['404', {}],
     ['bad JSON', { FAKE_JOBS: 'not json' }],
     ['{"jobs":{}}', { FAKE_JOBS: '{"jobs":{}}' }],
     ['[null]', { FAKE_JOBS: '[null]' }],
@@ -318,6 +320,27 @@ test('guard: a server answering with another pid is not ours (C2)', async () => 
   assert.equal(engine.run, null);
   await waitFor(() => !alive(pid), 3000);
   assert.ok(!log.tail().some((l) => l.includes('engine ready')));
+});
+
+test('a stop during start sends nothing to a server that is not ours (C2, A2)', async () => {
+  const { engine } = makeEngine({ FAKE_MODE: 'silent' });
+  const started = engine.start();
+  await waitFor(() => engine.run?.child);
+  const requests = [];
+  const other = http.createServer((req, res) => {
+    requests.push(`${req.method} ${req.url}`);
+    res.statusCode = 404;
+    res.end();
+  });
+  await new Promise((r) => other.listen(8470, '127.0.0.1', r));
+  try {
+    await sleep(300);
+    await engine.stop();
+    await started;
+    assert.ok(!requests.some((r) => r.startsWith('POST')), requests.join(', '));
+  } finally {
+    other.close();
+  }
 });
 
 const startedPids = (log) => log.tail(400).flatMap((l) => [...l.matchAll(/engine started \(pid (\d+)/g)].map((m) => Number(m[1])));

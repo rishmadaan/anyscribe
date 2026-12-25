@@ -285,6 +285,7 @@ test('settings: the first-launch questions are kept beside the Dock mode, true o
   assert.equal(logic.parseSettings({ port: '8470' }).port, null);
   assert.equal(logic.parseSettings({ port: 80 }).port, null);
   assert.equal(logic.parseSettings({ dockMode: 'taskbar' }).dockMode, 'menubar');
+  assert.deepEqual(logic.FIRST_LAUNCH_KEYS, ['oldLauncherAsked', 'terminalAsked']);
 });
 
 test('opened files: absolute file paths from a second launch, never the binary, flags or folders', () => {

@@ -41,7 +41,8 @@ jobs:
         run: ruff check src tests scripts
 
       - name: Test
-        run: pytest
+        # loadfile: test_engine_process.py needs its tests in order, on one worker.
+        run: pytest -n auto --dist loadfile
 
   # Beside the tests, not after them: neither needs the other's result.
   package:
@@ -140,7 +141,7 @@ jobs:
         run: uv pip install -e ".[dev,tray]"
 
       - name: Desktop-mode tests
-        run: pytest tests/test_desktop.py tests/test_launcher.py tests/test_tray.py tests/test_autostart_route.py -v
+        run: pytest tests/test_desktop.py tests/test_launcher.py tests/test_tray.py tests/test_autostart_route.py -n auto -v
 
       - name: Parse-check install.ps1
         if: runner.os == 'Windows'

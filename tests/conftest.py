@@ -16,6 +16,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+from pathlib import Path
 
 assert not any(m.startswith("anyscribe") for m in sys.modules), (
     "anyscribe was imported before tests/conftest.py could isolate HOME — "
@@ -25,6 +26,12 @@ assert not any(m.startswith("anyscribe") for m in sys.modules), (
 _ISOLATED_HOME = tempfile.mkdtemp(prefix="ascli-test-home-")
 os.environ["HOME"] = _ISOLATED_HOME  # macOS / Linux
 os.environ["USERPROFILE"] = _ISOLATED_HOME  # Windows
+
+# rich fixes a Console's width from COLUMNS when anyscribe is imported, so a test
+# asking for a wider terminal is ignored. GNU readline exports COLUMNS=80 into
+# pytest-xdist's workers on Linux.
+for _var in ("COLUMNS", "LINES"):
+    os.environ.pop(_var, None)
 
 
 import json  # noqa: E402
@@ -84,3 +91,17 @@ def health_server():
     yield Ctl
     server.shutdown()
     server.server_close()
+
+
+@pytest.fixture(autouse=True)
+def _leave_no_keys_or_config():
+    """Undo what a test saved for real: onboarding writes API keys to os.environ
+    and to the shared fake HOME, and a later "no key set" test then sees them.
+    Which test runs later depends on the worker, so this failed at random."""
+    env = dict(os.environ)
+    yield
+    for name in os.environ.keys() - env.keys():
+        del os.environ[name]
+    os.environ.update(env)
+    for name in (".env", "config.yaml"):
+        (Path(_ISOLATED_HOME) / ".anyscribe" / name).unlink(missing_ok=True)

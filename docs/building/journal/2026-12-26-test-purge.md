@@ -1,7 +1,7 @@
 ---
 type: decision
 tags: [tests, ci, flaky-tests, desktop]
-tldr: "A purge of the test suite removed 34 of 839 Python tests and 5 of 116 desktop tests, about 4%, not the half that was expected: most tests earn their place. The slowness was waiting, not the number of tests. An independent review found four checks cut by mistake; they are back."
+tldr: "A purge of the test suite removed 34 of 839 Python tests and 5 of 116 desktop tests, about 4%, not the half that was expected: most tests earn their place. The slowness was waiting, not the number of tests. An independent review found at least six checks cut by mistake; they are back."
 ---
 
 # Test purge
@@ -31,8 +31,8 @@ The suite felt slow, flaky and full of junk. Each claim was measured first.
 3. The product code was broken 1,370 ways on lines the cut Python tests touched. The old tests
    noticed 582 of those breaks, and so does the remaining suite.
 4. Independent reviewers then wrote about 50 breaks of their own and found what step 3 cannot see:
-   constants, the text of `install.sh`, and a break that affects only one input. Four checks had
-   been the only ones of their kind and came back: the app never posts to another program's
+   constants, the text of `install.sh`, and a break that affects only one input. At least six
+   checks had been the only ones of their kind and came back, among them: the app never posts to another program's
    server while starting, the installer's Homebrew warning, Tailscale signed out, and the
    low-memory rule for every language. Other dropped cases that had saved no time came back too,
    unless another test covers them.
@@ -42,8 +42,8 @@ The suite felt slow, flaky and full of junk. Each claim was measured first.
 - A deleted test needs a break written for what that test was for. A general break generator
   misses rules about one input, and a break that is too broad hides the gap.
 - Do not drop a parameter case to save time unless it takes time.
-- A web route test that only checks the status code or the type of the answer cannot fail:
-  unknown paths return `index.html` with 200.
+- A web route test that only checks for status 200, or for HTML, cannot fail: unknown paths return
+  `index.html` with 200.
 - Do not wait a fixed time for another process. Have it say it is ready.
 - `desktop/` tests need ports 8470 and 8471 free, so two runs on one machine collide.
 

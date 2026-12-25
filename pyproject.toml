@@ -65,7 +65,7 @@ Documentation = "https://github.com/rishmadaan/anyscribe/tree/main/docs"
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
-    "pytest-xdist>=3.6",  # `pytest -n auto`: one worker per CPU (CI)
+    "pytest-xdist>=3.6",  # CI: `pytest -n auto --dist loadfile`, one worker per CPU
     # <0.16: ruff 0.16.0 changed the default rule set (249 new findings) and
     # broke the v0.14.0 publish lint gate. Raise deliberately, fixing findings.
     "ruff>=0.4,<0.16",

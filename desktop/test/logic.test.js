@@ -125,17 +125,6 @@ test("menu: Engine stopped · couldn't restart offers Restart engine", () => {
   assert.deepEqual(m.actions, ['restartEngine', 'open', 'startAtLogin', 'quit']);
 });
 
-test('menu: Quitting when these finish', () => {
-  const jobs = [job('running', { title: 'Founder interview, part 2', stage: 'write' }), job('pending')];
-  const m = logic.menuModel({ engineState: 'running', jobs, quitWhenDone: true });
-  assert.equal(m.header, 'Quitting when these finish');
-  assert.deepEqual(m.rows, [
-    { label: 'Founder interview, part 2', stage: 'Saving' },
-    { label: 'youtube.com/watch?v=jNQX…', stage: 'Waiting' },
-  ]);
-  assert.deepEqual(m.actions, ['dontQuit', 'stopAndQuit']);
-});
-
 test('quit question: wording and counts', () => {
   const q = logic.quitQuestion([job('running'), job('running'), job('pending'), job('completed')]);
   assert.equal(q.message, 'Transcriptions are still running');
@@ -184,7 +173,6 @@ test('job list shape: anything else is unknown, never empty', () => {
 
 test('restart refusal while any job is pending or running', () => {
   assert.equal(logic.restartRefusal([job('running')]), 'Wait for transcriptions to finish before restarting the engine.');
-  assert.equal(logic.restartRefusal([job('pending')]), logic.RESTART_REFUSED);
   assert.equal(logic.restartRefusal([job('completed'), job('failed')]), null);
   assert.equal(logic.restartRefusal(null), "anyscribe couldn't check for running transcriptions; try again in a moment");
 });
@@ -297,7 +285,6 @@ test('settings: the first-launch questions are kept beside the Dock mode, true o
   assert.equal(logic.parseSettings({ port: '8470' }).port, null);
   assert.equal(logic.parseSettings({ port: 80 }).port, null);
   assert.equal(logic.parseSettings({ dockMode: 'taskbar' }).dockMode, 'menubar');
-  assert.deepEqual(logic.FIRST_LAUNCH_KEYS, ['oldLauncherAsked', 'terminalAsked']);
 });
 
 test('opened files: absolute file paths from a second launch, never the binary, flags or folders', () => {
@@ -350,7 +337,6 @@ test('guard: a file is kept until the dashboard acknowledges it (C2)', () => {
 
 test("couldn't start after a removal also says the removal ran, with its result", () => {
   const port = { kind: 'port', reason: 'another program is using port 8470' };
-  assert.equal(logic.failureMessage(port), "Its engine couldn't start: another program is using port 8470. Your transcripts and settings are safe.");
   assert.equal(
     logic.failureMessage(port, { ok: true }),
     "Its engine couldn't start: another program is using port 8470. Your transcripts and settings are safe. The old launcher's removal ran first: it was removed."

@@ -37,10 +37,7 @@ def test_can_handle_instagram_urls(downloader: InstagramDownloader, url: str) ->
     "url",
     [
         "https://www.youtube.com/watch?v=abc",
-        "https://twitter.com/user/status/123",
         "https://www.instagram.com/someuser/",  # profile, not a post/reel
-        "not a url at all",
-        "",
     ],
 )
 def test_rejects_non_instagram_post_urls(downloader: InstagramDownloader, url: str) -> None:

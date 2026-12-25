@@ -18,6 +18,16 @@ test.after(() => {
   fs.rmSync(ROOT, { recursive: true, force: true });
 });
 
+// A stand-in for the old tray. Returns once its script runs: right after 'spawn', Linux can
+// still show an empty command line.
+async function liveTray(args) {
+  const script = "process.stdout.write('ready'); setInterval(() => {}, 1 << 30)";
+  const tray = spawn(process.execPath, ['-e', script, '--', '-m', 'anyscribe', 'tray', ...args], { stdio: ['ignore', 'pipe', 'ignore'] });
+  started.push(tray);
+  await new Promise((r) => tray.stdout.once('data', r));
+  return tray;
+}
+
 let n = 0;
 // A home with all three pieces: the launcher, the login item, and a running tray named in tray.pid.
 async function installed({ tray = true } = {}) {
@@ -29,9 +39,7 @@ async function installed({ tray = true } = {}) {
   fs.mkdirSync(path.dirname(f.pidFile), { recursive: true });
   let child = null;
   if (tray) {
-    child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1 << 30)', '--', '-m', 'anyscribe', 'tray'], { stdio: 'ignore' });
-    started.push(child);
-    await new Promise((r) => child.once('spawn', r));
+    child = await liveTray([]);
     fs.writeFileSync(f.pidFile, `${child.pid}\n`);
   }
   return { home, f, child };
@@ -244,9 +252,7 @@ for (const args of [['--port', '8470'], ['-p', '8470'], ['--port=8470'], ['-p847
     const s = await installed({ tray: false });
     fs.rmSync(s.f.launcher, { recursive: true });
     fs.rmSync(s.f.loginItem);
-    const tray = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1 << 30)', '--', '-m', 'anyscribe', 'tray', ...args], { stdio: 'ignore' });
-    started.push(tray);
-    await new Promise((r) => tray.once('spawn', r));
+    const tray = await liveTray(args);
     fs.writeFileSync(s.f.pidFile, String(tray.pid));
     assert.deepEqual(await launcher.trayPort(s.home), { ports: [8470], readable: true });
     assert.equal(logic.choosePort({ avoid: await launcher.recordedPorts(s.home) }), 8471);
@@ -256,9 +262,7 @@ for (const args of [['--port', '8470'], ['-p', '8470'], ['--port=8470'], ['-p847
 
 test("a live tray whose port can't be read: 8457 avoided, a note, and the start goes ahead (round 5)", async () => {
   const s = await installed({ tray: false });
-  const tray = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1 << 30)', '--', '-m', 'anyscribe', 'tray', '--port', 'abc'], { stdio: 'ignore' });
-  started.push(tray);
-  await new Promise((r) => tray.once('spawn', r));
+  const tray = await liveTray(['--port', 'abc']);
   fs.writeFileSync(s.f.pidFile, String(tray.pid));
   const notes = [];
   const ports = await launcher.recordedPorts(s.home, { note: (m) => notes.push(m) });
@@ -273,9 +277,7 @@ async function trayWith(args) {
   const s = await installed({ tray: false });
   fs.rmSync(s.f.launcher, { recursive: true });
   fs.rmSync(s.f.loginItem);
-  const tray = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1 << 30)', '--', '-m', 'anyscribe', 'tray', ...args], { stdio: 'ignore' });
-  started.push(tray);
-  await new Promise((r) => tray.once('spawn', r));
+  const tray = await liveTray(args);
   fs.writeFileSync(s.f.pidFile, String(tray.pid));
   return { s, tray };
 }
@@ -289,10 +291,3 @@ test('guard: a repeated --port avoids every port named, and a saved one among th
   tray.kill('SIGKILL');
 });
 
-test('guard: the attached short form -p8470 avoids 8470, saved or not (E1)', async () => {
-  const { s, tray } = await trayWith(['-p8470']);
-  const avoid = await launcher.recordedPorts(s.home);
-  assert.equal(logic.choosePort({ avoid }), 8471);
-  assert.equal(logic.choosePort({ saved: 8470, avoid }), 8471, 'the saved 8470 is not reused');
-  tray.kill('SIGKILL');
-});

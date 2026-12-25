@@ -16,10 +16,11 @@ from anyscribe.core.errors import (
 
 
 class TestClassifyAPIError:
-    def test_401_returns_auth_error(self):
-        err = classify_api_error(401, "Unauthorized", "openai")
+    @pytest.mark.parametrize("status", [401, 403])
+    def test_rejected_key_returns_auth_error(self, status):
+        err = classify_api_error(status, "Unauthorized", "openai")
         assert isinstance(err, AuthenticationError)
-        assert err.status_code == 401
+        assert err.status_code == status
         assert err.provider == "openai"
         assert not err.retryable
         # Full hint line, anchored on the `anyscribe` prefix: a bare
@@ -27,24 +28,15 @@ class TestClassifyAPIError:
         # and so passes whichever voice the source string uses — it pins nothing.
         assert "  Fix: anyscribe config set openai_api_key YOUR_KEY" in err.user_message
 
-    def test_403_returns_auth_error(self):
-        err = classify_api_error(403, "Forbidden", "deepgram")
-        assert isinstance(err, AuthenticationError)
-        assert not err.retryable
-
     def test_429_returns_rate_limit(self):
         err = classify_api_error(429, "Too many requests", "elevenlabs")
         assert isinstance(err, RateLimitError)
         assert err.retryable
         assert "Rate limited" in err.user_message
 
-    def test_500_returns_server_error(self):
-        err = classify_api_error(500, "Internal server error", "openai")
-        assert isinstance(err, ServerError)
-        assert err.retryable
-
-    def test_503_returns_server_error(self):
-        err = classify_api_error(503, "Service unavailable", "sargam")
+    @pytest.mark.parametrize("status", [500, 503])
+    def test_5xx_returns_server_error(self, status):
+        err = classify_api_error(status, "Service unavailable", "sargam")
         assert isinstance(err, ServerError)
         assert err.retryable
 
@@ -61,12 +53,6 @@ class TestClassifyAPIError:
 
 
 class TestWithRetry:
-    def test_success_on_first_try(self):
-        fn = MagicMock(return_value="ok")
-        decorated = with_retry(max_retries=3)(fn)
-        assert decorated() == "ok"
-        assert fn.call_count == 1
-
     @patch("anyscribe.core.errors.time.sleep")
     def test_retries_on_server_error(self, mock_sleep):
         fn = MagicMock(

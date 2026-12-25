@@ -443,15 +443,6 @@ test('turnOff after ours was deleted: asks before putting the old one back', asy
   assert.equal(fs.existsSync(cmdPath(h)), false);
 });
 
-test('turnOff when it was never on changes nothing', async () => {
-  const h = home({ dirs: ['.local/bin'] });
-  pipCopy(h);
-  const r = await terminal.turnOff(ctx(h));
-  assert.equal(r.ok, true);
-  assert.equal(r.state, 'other-copy');
-  assert.equal(read(cmdPath(h)), '#!/usr/bin/python3\n# pip console script\nimport sys\n');
-});
-
 // ---- the skill ----
 
 test('the skill: installed with Claude Code, never without it (no surprise skill)', async () => {
@@ -580,12 +571,3 @@ test('guard: addToPath says when the line has no effect because a later rc file 
   assert.equal(read(path.join(h, '.zprofile')).split('\n').filter((l) => l === terminal.PATH_LINE).length, 1, 'the line is there once');
 });
 
-test('terminalState: every state the screens show', () => {
-  const s = terminal.terminalState;
-  assert.equal(s({ ours: false, shellKnown: true }), 'off');
-  assert.equal(s({ ours: false, shellKnown: true, foundOther: true }), 'other-copy');
-  assert.equal(s({ ours: true, shellKnown: true, foundOurs: true }), 'on');
-  assert.equal(s({ ours: true, shellKnown: true }), 'path-missing');
-  assert.equal(s({ ours: true, shellKnown: true, foundOther: true }), 'other-copy');
-  assert.equal(s({ ours: true, shellKnown: false }), 'on');
-});

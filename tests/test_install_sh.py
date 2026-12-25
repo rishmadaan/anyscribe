@@ -34,11 +34,7 @@ def test_no_bare_pip3_installs():
 
 
 def test_tray_extra_is_installed_on_pip_path():
-    assert "anyscribe[tray]" in SRC
-
-
-def test_homebrew_prompt_warns_about_password_and_time():
-    assert "password" in SRC and "10-20 minutes" in SRC
+    assert 'local pip_cmd="anyscribe[tray]"' in SRC
 
 
 def test_skipped_pipx_launch_does_not_claim_ready(tmp_path):

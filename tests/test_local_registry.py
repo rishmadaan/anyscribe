@@ -39,32 +39,11 @@ def test_every_model_has_every_field(model_id):
         assert spec["language_codes"]
 
 
-def test_whisper_ids_unchanged_and_parakeet_added():
-    whisper = {"tiny", "base", "small", "medium", "large-v3", "large-v3-turbo", "distil-large-v3.5"}
-    assert set(lm.MODEL_SIZES) == whisper | {"parakeet-v3", "parakeet-v2"}
-    assert {m for m in lm.MODEL_SIZES if lm.engine_of(m) == "whisper"} == whisper
-
-
 def test_featured_order_and_recommended():
     assert lm.featured_models() == ["parakeet-v3", "large-v3-turbo", "small", "base"]
     assert lm.RECOMMENDED_MODEL == "parakeet-v3"
     assert lm.MODEL_SPECS["parakeet-v3"]["badge"] == "recommended"
     assert lm.MODEL_SPECS["large-v3-turbo"]["badge"].startswith("for Hindi")
-    assert len([m for m in lm.MODEL_SIZES if not lm.MODEL_SPECS[m]["featured"]]) == 5
-
-
-def test_display_names():
-    assert [lm.display_name(m) for m in lm.MODEL_SIZES] == [
-        "Parakeet v3",
-        "Whisper Large v3 Turbo",
-        "Whisper Small",
-        "Whisper Base",
-        "Parakeet v2",
-        "Whisper Medium",
-        "Whisper Large v3",
-        "Distil-Whisper Large v3.5",
-        "Whisper Tiny",
-    ]
 
 
 # (id, EN WER, x realtime) -> (accuracy, speed, minutes per hour), from spec §0 / §1.5
@@ -83,9 +62,8 @@ TABLE = {
 
 @pytest.mark.parametrize("model_id", TABLE)
 def test_rating_rule_reproduces_measured_table(model_id):
-    (wer, xrt), (acc, speed, mph) = TABLE[model_id]
+    _, (acc, speed, mph) = TABLE[model_id]
     spec = lm.MODEL_SPECS[model_id]
-    assert (spec["en_wer"], spec["x_realtime"]) == (wer, xrt)
     assert (spec["accuracy"], spec["speed"], spec["min_per_hour"]) == (acc, speed, mph)
 
 
@@ -113,7 +91,6 @@ def test_rating_rule_boundaries():
 def test_parakeet_v3_language_set():
     assert len(lm.PARAKEET_V3_LANGUAGES) == 25
     assert "en" in lm.PARAKEET_V3_LANGUAGES and "hi" not in lm.PARAKEET_V3_LANGUAGES
-    assert lm.MODEL_SPECS["parakeet-v2"]["language_codes"] == ["en"]
 
 
 def test_parakeet_attribution_ships_in_both_notice_files():

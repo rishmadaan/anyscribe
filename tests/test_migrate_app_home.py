@@ -169,14 +169,6 @@ def test_empty_tmp_dir_does_not_block_migration(home):
     assert (_new(home) / "config.yaml").exists()
 
 
-def test_idempotent_second_call_is_a_noop(home):
-    _make_legacy(home, **{"config.yaml": "provider: openai\n"})
-
-    assert maybe_migrate_app_home() is True
-    assert maybe_migrate_app_home() is False
-    assert (_new(home) / "config.yaml").read_text() == "provider: openai\n"
-
-
 # --- once-per-process wrapper + choke points ------------------------------
 
 

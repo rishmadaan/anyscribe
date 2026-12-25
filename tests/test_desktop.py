@@ -153,8 +153,9 @@ def fake_browser(monkeypatch):
 # ---- install -------------------------------------------------------------
 
 
-def test_install_writes_manifest_and_launches(monkeypatch, calls):
-    monkeypatch.setattr(desktop.sys, "platform", "linux")
+@pytest.mark.parametrize("platform", ["linux", "win32"])
+def test_install_writes_manifest_and_launches(monkeypatch, calls, platform):
+    monkeypatch.setattr(desktop.sys, "platform", platform)
     monkeypatch.setattr(desktop.sys, "executable", "python")
     m = desktop.install(port=9000, launch=True)
     assert m["port"] == 9000 and Path(m["launcher"]).name == "anyscribe.app"

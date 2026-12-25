@@ -10,6 +10,15 @@ from __future__ import annotations
 from anyscribe.config.settings import Settings
 
 
+def test_legacy_username_and_password_both_discarded() -> None:
+    data = {
+        "provider": "openai",
+        "instagram": {"username": "olduser", "password": "ignored"},
+    }
+    s = Settings.from_dict(data)
+    assert s.instagram.browser == ""
+
+
 def test_to_dict_roundtrip_preserves_browser() -> None:
     s = Settings()
     s.instagram.browser = "chrome"

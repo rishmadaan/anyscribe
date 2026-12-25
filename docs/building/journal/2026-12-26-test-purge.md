@@ -1,7 +1,7 @@
 ---
 type: decision
 tags: [tests, ci, flaky-tests, desktop]
-tldr: "A purge of the test suite removed 33 of 839 Python tests and 6 of 116 desktop tests, far fewer than expected: most tests earn their place. The time was in waiting, not in the number of tests. Holds the list of tests with evidence that they catch mistakes."
+tldr: "A purge of the test suite removed 34 of 839 Python tests and 5 of 116 desktop tests, about 4%, not the half that was expected: most tests earn their place. The slowness was waiting, not the number of tests. An independent review found four checks cut by mistake; they are back."
 ---
 
 # Test purge
@@ -11,31 +11,37 @@ The suite felt slow, flaky and full of junk. Each claim was measured first.
 ## What was found
 
 - **Slow: yes, but from waiting.** Three installer tests slept 25 s and one Mac test waited 35 s
-  on a reverse-DNS lookup. The 33 deleted Python tests took about 2 s together.
-- **Flaky: not the Python suite.** Ten full runs on a busy machine: 10 of 10 passed. CI since
-  20 October: 93 runs, no random failure. Four failed: one caught a real bug, three
+  on a reverse-DNS lookup. Both are fixed in #34 and #32 ([[2026-12-25-faster-ci]]), not here.
+  The deleted Python tests took under 2 s together.
+- **Flaky: not the Python suite.** Ten full runs on a busy machine: 10 of 10 passed. CI from
+  20 October to 5 December: 93 runs, no random failure. Four failed: one caught a real bug, three
   were mistakes in new tests. One more was cancelled after 15 minutes waiting for a Mac runner.
-- **Flaky: the desktop tests, yes.** `old-launcher.test.js` failed 10 of 240 runs under load. Its
-  stand-in tray was checked before it could be recognised. It now waits until the stand-in's
-  script runs: 0 of 480. CI does not run the desktop tests, so nobody had seen it.
-- **Junk: some.** 25 duplicates, 4 tests that restated a constant, a few that could not fail.
+- **Flaky: the desktop tests, yes.** `old-launcher.test.js` failed 10 of 240 runs under load
+  because it looked for its stand-in tray too early. It now waits until the stand-in's script
+  runs: 0 of 480. CI does not run the desktop tests, so nobody had seen it.
+- **Junk: some.** Nearly all of it duplicates: tests where another test fails for the same
+  mistake. A few restated a constant, could not fail, or checked that something retired was gone.
 
 ## How each cut was checked
 
-1. Every failure in CI logs and local agent sessions back to 22 October was read. (The 30 days
+1. Failures in CI logs and in saved agent sessions were searched back to 21 October. (The 30 days
    before the purge held two commits and no failures to learn from.) Tests that had caught a
-   mistake, or had failed when the code was broken on purpose, were protected: the list below.
+   mistake, or had failed when the code was broken on purpose, were not put up for deletion.
 2. Small agents judged the rest. A second agent argued against each proposed cut.
-3. The product code was then broken 1,370 ways, on every line the cut Python tests touched. The
-   old tests noticed 582 of those breaks. The remaining suite notices all 582.
-4. The same check by hand on `desktop/` (15 breaks) showed one deletion was wrong: only
-   "turnOff when it was never on" protects another program's `anyscribe` command. It stayed.
-
-Step 3 does not see constants set at import time or the text of `install.sh`. The cuts there
-rest on reading alone.
+3. The product code was broken 1,370 ways on lines the cut Python tests touched. The old tests
+   noticed 582 of those breaks, and so does the remaining suite.
+4. Independent reviewers then wrote about 50 breaks of their own and found what step 3 cannot see:
+   constants, the text of `install.sh`, and a break that affects only one input. Four checks had
+   been the only ones of their kind and came back: the app never posts to another program's
+   server while starting, the installer's Homebrew warning, Tailscale signed out, and the
+   low-memory rule for every language. Other dropped cases that had saved no time came back too,
+   unless another test covers them.
 
 ## Rules worth keeping
 
+- A deleted test needs a break written for what that test was for. A general break generator
+  misses rules about one input, and a break that is too broad hides the gap.
+- Do not drop a parameter case to save time unless it takes time.
 - A web route test that only checks the status code or the type of the answer cannot fail:
   unknown paths return `index.html` with 200.
 - Do not wait a fixed time for another process. Have it say it is ready.
@@ -56,7 +62,7 @@ Caught a real mistake in the product:
   reproduced the tripled spaces users saw (13 November).
 
 Seen failing without the code they protect (written before the fix, or the code broken on
-purpose), 180 tests:
+purpose), 180 tests. A record as of 26 December 2026; names will drift:
 
 - `test_app_mode.py` (3): `test_onboarding_in_the_app_leaves_the_skill_uninstalled`, `test_agent_onboarding_in_the_app_leaves_the_skill_uninstalled`, `test_interactive_onboarding_in_the_app_leaves_the_skill_uninstalled`
 - `test_autostart_route.py` (1): `test_autostart_enable_uses_dashboard_port`

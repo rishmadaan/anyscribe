@@ -33,9 +33,9 @@ jobs:
           # hits its importorskip and the MCP server goes untested on every run.
           # That blind spot is how the unbounded "mcp>=1.0" shipped an import
           # the v2 SDK had already deleted.
-          # pip's own install path is still exercised below by the migration
-          # rehearsal and by publish.yml.
-          uv pip install -e ".[dev,mcp]" build
+          # pip's own install path is still exercised by the package job's
+          # migration rehearsal and by publish.yml.
+          uv pip install -e ".[dev,mcp]"
 
       - name: Lint
         run: ruff check src tests scripts

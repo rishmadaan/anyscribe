@@ -32,7 +32,8 @@ jobs:
         run: ruff check src tests scripts
 
       - name: Test
-        run: pytest -n auto --dist worksteal
+        # loadfile: test_engine_process.py needs its tests in order, on one worker.
+        run: pytest -n auto --dist loadfile
 
       - name: Build package
         run: python -m build

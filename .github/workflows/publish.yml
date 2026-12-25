@@ -4,12 +4,14 @@ on:
   push:
     tags: ["v*"]
 
+permissions:
+  contents: read
+
+# The checks run side by side; `publish` starts only when every one has passed.
+# A new check must be added to its `needs`, or it gates nothing.
 jobs:
-  publish:
+  python:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      id-token: write  # Required for trusted publishing
     steps:
       - uses: actions/checkout@v7
 
@@ -17,18 +19,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: ui/package-lock.json
-
-      - name: Install build tools
+      - name: Install package and dev tools
         run: |
           python -m pip install --upgrade pip
           # [mcp] so the MCP server tests run here too (see ci.yml).
           python -m pip install -e ".[dev,mcp]"
-          python -m pip install build
 
       - name: Lint
         run: ruff check src tests scripts
@@ -36,6 +31,31 @@ jobs:
       - name: Test
         # loadfile: test_engine_process.py needs its tests in order, on one worker.
         run: pytest -n auto --dist loadfile
+
+      # release.sh pushes the commit and tag together, so CI's docs job runs in
+      # parallel with this one; gate here or a missing CHANGELOG entry ships.
+      - name: Version + capability drift gates
+        run: python scripts/check-docs.py
+
+      - name: Render docs
+        run: python scripts/build-docs.py
+
+      - name: Committed HTML matches sources
+        run: |
+          # add -N makes git diff see new files. It also stages deletions, hence HEAD.
+          git add --intent-to-add -- landing/docs
+          git diff --exit-code HEAD -- landing/docs
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
 
       - name: Install frontend dependencies
         working-directory: ui
@@ -51,24 +71,34 @@ jobs:
         run: npm run build
 
       - name: Verify committed static bundle is current
-        run: git diff --exit-code -- src/anyscribe/web/static
+        run: |
+          git add --intent-to-add -- src/anyscribe/web/static
+          git diff --exit-code HEAD -- src/anyscribe/web/static
 
-      # release.sh pushes the commit and tag together, so CI's docs job runs in
-      # parallel with this one; gate here or a missing CHANGELOG entry ships.
-      - name: Version + capability drift gates
-        run: python scripts/check-docs.py
+  migration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
 
-      - name: Render docs
-        run: python scripts/build-docs.py
-
-      - name: Committed HTML matches sources
-        run: git diff --exit-code landing/docs
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
 
       - name: Rehearse migration (fake HOME, throwaway venv)
         run: bash scripts/rehearse-migration.sh
 
-      - name: Build package
-        run: python -m build
+  publish:
+    needs: [python, frontend, migration]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write  # Required for trusted publishing
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
 
       - name: Verify version matches tag
         run: |
@@ -78,6 +108,11 @@ jobs:
             echo "::error::Tag v$TAG does not match package version $PKG_VERSION"
             exit 1
           fi
+
+      - name: Build package
+        run: |
+          python -m pip install build
+          python -m build
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1

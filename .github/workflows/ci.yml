@@ -91,7 +91,10 @@ jobs:
         run: npm run build
 
       - name: Verify committed static bundle is current
-        run: git diff --exit-code -- src/anyscribe/web/static
+        run: |
+          # add -N makes git diff see new files. It also stages deletions, hence HEAD.
+          git add --intent-to-add -- src/anyscribe/web/static
+          git diff --exit-code HEAD -- src/anyscribe/web/static
 
   docs:
     runs-on: ubuntu-latest
@@ -109,7 +112,9 @@ jobs:
         run: python scripts/build-docs.py
 
       - name: Committed HTML matches sources
-        run: git diff --exit-code landing/docs
+        run: |
+          git add --intent-to-add -- landing/docs
+          git diff --exit-code HEAD -- landing/docs
 
       - name: Version + capability drift gates
         run: python scripts/check-docs.py

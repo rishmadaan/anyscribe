@@ -5,6 +5,9 @@ on:
     branches: ["main"]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   python:
     runs-on: ubuntu-latest
@@ -18,21 +21,44 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.17"
+          python-version: ${{ matrix.python-version }}
+          activate-environment: true
+
       - name: Install package and dev tools
         run: |
-          python -m pip install --upgrade pip
           # [mcp] is not optional here: without it tests/test_mcp_providers.py
           # hits its importorskip and the MCP server goes untested on every run.
           # That blind spot is how the unbounded "mcp>=1.0" shipped an import
           # the v2 SDK had already deleted.
-          python -m pip install -e ".[dev,mcp]"
-          python -m pip install build
+          # pip's own install path is still exercised by the package job's
+          # migration rehearsal and by publish.yml.
+          uv pip install -e ".[dev,mcp]"
 
       - name: Lint
         run: ruff check src tests scripts
 
       - name: Test
-        run: pytest
+        # loadfile: test_engine_process.py needs its tests in order, on one worker.
+        run: pytest -n auto --dist loadfile
+
+  # Beside the tests, not after them: neither needs the other's result.
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install build tool
+        run: python -m pip install build
 
       - name: Build package
         run: python -m build
@@ -53,7 +79,8 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: ui
-        run: npm ci
+        # npm's audit report took ~30 s of this step and nothing here acts on it.
+        run: npm ci --no-audit --no-fund
 
       - name: Lint frontend
         working-directory: ui
@@ -64,7 +91,10 @@ jobs:
         run: npm run build
 
       - name: Verify committed static bundle is current
-        run: git diff --exit-code -- src/anyscribe/web/static
+        run: |
+          # add -N makes git diff see new files. It also stages deletions, hence HEAD.
+          git add --intent-to-add -- src/anyscribe/web/static
+          git diff --exit-code HEAD -- src/anyscribe/web/static
 
   docs:
     runs-on: ubuntu-latest
@@ -82,7 +112,9 @@ jobs:
         run: python scripts/build-docs.py
 
       - name: Committed HTML matches sources
-        run: git diff --exit-code landing/docs
+        run: |
+          git add --intent-to-add -- landing/docs
+          git diff --exit-code HEAD -- landing/docs
 
       - name: Version + capability drift gates
         run: python scripts/check-docs.py
@@ -102,13 +134,19 @@ jobs:
         with:
           python-version: "3.12"
 
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.17"
+          python-version: "3.12"
+          # A venv shares the drive uv's cache is on. Windows' own Python does
+          # not, and installing there copies every file across (10 s, not 3).
+          activate-environment: true
+
       - name: Install package and dev tools
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[dev,tray]"
+        run: uv pip install -e ".[dev,tray]"
 
       - name: Desktop-mode tests
-        run: pytest tests/test_desktop.py tests/test_launcher.py tests/test_tray.py tests/test_autostart_route.py -v
+        run: pytest tests/test_desktop.py tests/test_launcher.py tests/test_tray.py tests/test_autostart_route.py -n auto -v
 
       - name: Parse-check install.ps1
         if: runner.os == 'Windows'

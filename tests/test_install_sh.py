@@ -3,7 +3,9 @@
 import os
 import re
 import shutil
+import signal
 import subprocess
+import threading
 from pathlib import Path
 
 import pytest
@@ -63,6 +65,40 @@ def test_skipped_pipx_launch_does_not_claim_ready(tmp_path):
     assert "anyscribe is ready!" not in out
 
 
+def _run_on_a_terminal(bash, script, harness, answer, env):
+    """Run ``harness`` under script(1)'s pseudo-terminal and type ``answer`` at its prompt.
+
+    The answer goes in once the prompt is on screen, and the pipe stays open until
+    the program exits: an EOF that arrives with or before the answer makes the
+    prompt's read fail, and the step takes its "no terminal" exit instead.
+    """
+    cmd = (
+        [script, "-q", "/dev/null", bash, str(harness)]
+        if os.uname().sysname == "Darwin"
+        else [script, "-qec", f"{bash} {harness}", "/dev/null"]
+    )
+    proc = subprocess.Popen(
+        cmd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+    )
+    watchdog = threading.Timer(60, proc.kill)
+    watchdog.start()
+    out, answered = b"", False
+    try:
+        while chunk := os.read(proc.stdout.fileno(), 4096):
+            out += chunk
+            if not answered and b"[Y/n] " in out:
+                proc.stdin.write(f"{answer}\n".encode())
+                proc.stdin.flush()
+                answered = True
+        proc.wait()
+    finally:
+        watchdog.cancel()
+        proc.kill()
+        proc.communicate()
+    assert proc.returncode != -signal.SIGKILL, f"timed out; output so far: {out!r}"
+    return out.decode(errors="replace")
+
+
 def _run_js_runtime_step(tmp_path, node_version, answer):
     """Run check_js_runtime under a pseudo-terminal (the prompt reads /dev/tty)
     with a fake node and fake brew/curl that only record their calls."""
@@ -83,28 +119,14 @@ def _run_js_runtime_step(tmp_path, node_version, answer):
         "OS=macos; HOME=/nonexistent\n"
         'check_js_runtime; echo "step exit=$?"\n'
     )
-    pty = (
-        f'"{script}" -q /dev/null "{bash}" "{harness}"'
-        if os.uname().sysname == "Darwin"
-        else f'"{script}" -qec "{bash} {harness}" /dev/null'
-    )
-    # The answer is fed after a pause and the pipe is held open afterwards: an
-    # EOF on the pty that arrives with or before the answer makes the prompt's
-    # read fail, and the step takes its "no terminal" exit instead.
-    out = subprocess.run(
-        [bash, "-c", f'(sleep 1; printf "%s\\n" "$ANSWER"; sleep 4) | {pty}'],
-        env={
-            **os.environ,
-            "INSTALL_SH": str(SCRIPT),
-            "NODE_VERSION": node_version,
-            "CALLS": str(calls),
-            "ANSWER": answer,
-        },
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    return out.stdout + out.stderr, calls.read_text() if calls.exists() else ""
+    env = {
+        **os.environ,
+        "INSTALL_SH": str(SCRIPT),
+        "NODE_VERSION": node_version,
+        "CALLS": str(calls),
+    }
+    out = _run_on_a_terminal(bash, script, harness, answer, env)
+    return out, calls.read_text() if calls.exists() else ""
 
 
 def test_node_22_means_no_deno_install(tmp_path):
@@ -167,18 +189,8 @@ def test_check_python_asks_each_package_manager_by_its_own_names(tmp_path):
             f"LINUX_PKG={mgr}; OS=linux\n"
             "check_python\n"
         )
-        pty = (
-            f'"{script}" -q /dev/null "{bash}" "{harness}"'
-            if os.uname().sysname == "Darwin"
-            else f'"{script}" -qec "{bash} {harness}" /dev/null'
-        )
-        subprocess.run(
-            [bash, "-c", f'(sleep 1; printf "y\\n"; sleep 4) | {pty}'],
-            env={**os.environ, "INSTALL_SH": str(SCRIPT), "CALLS": str(calls)},
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
+        env = {**os.environ, "INSTALL_SH": str(SCRIPT), "CALLS": str(calls)}
+        _run_on_a_terminal(bash, script, harness, "y", env)
         results[mgr] = calls.read_text().splitlines() if calls.exists() else []
     assert results["apt"] == ["python3 python3-venv", "python3.11 python3.11-venv"]
     assert results["dnf"] == ["python3", "python3.11"]

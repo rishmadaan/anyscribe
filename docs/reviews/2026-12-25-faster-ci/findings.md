@@ -362,46 +362,31 @@ Inspected:
 ## report-neon-r2.md
 
 ~~~~~~
-Verdict: GOOD TO GO' in o and 'Round 1 findings status' in o and 'Delegated task "Neon re-check' in o: best=o[o.index('Verdict: GOOD TO GO'):].strip()+'\n'
-    elif isinstance(o,dict): [walk(v) for v in o.values()]
-    elif isinstance(o,list): [walk(v) for v in o]
-for f in glob.glob(os.path.expanduser('~/.claude/projects/-Users-rish-labs-projects-anyscribe/fae0980b*.jsonl')):
-    for l in open(f):
-        if 'Neon re-check' in l and 'findings status' in l: walk(json.loads(l))
-assert best; open(R+'/report-neon-r2.md','w').write(best); print('r2 report',len(best))
-s=open(P+'review-log.md').read()
-s=s.replace("| fit (all seven) | claude-fable-5-2 | Agent tool | target.md commits | conditional on wording, F4 | 8 | 7 | 7 |","| fit (all seven) | claude-fable-5-2 | Agent tool | target.md commits | conditional on wording, F4 | 8 | 8 | 7 |")
-row="| 2 | correctness (re-check) | Gemini 4 Neon, high | T3 child | ci/release ccc4e96, ci/uv abcf0fd, ci/xdist 4f2b06e | clean | 0 | 0 | 10 | none |\n"
-i=s.index("\n| Id | Round |"); s=s[:i]+row+s[i:]
-s=s.rstrip('\n')+"""
+Verdict: GOOD TO GO
 
-Exceptions, named: the GPT models were out of quota, so the pass the roster reserves for Astra at size L did not run, and the owner chose the reviewers. #32, #33, #34 and #37 were reviewed only by Claude models, the builder's own family. The Claude reviewers ran with the session's instruction files loaded.
-Minutes are approximate for Neon. Opus ran past its 20-minute budget.
-Closed after round 2, clean. After the re-check, only this record was added to #35; no reviewer read it. Final combined run 51829308803 and release rehearsal 51829308777: all jobs green, slowest job 39 s.
-Pending owner check: the first real release after #38 reaches PyPI.
-"""
-open(P+'review-log.md','w').write(s)
-sp=open(P+'spec.md').read()
-if 'limit: ' not in sp: open(P+'spec.md','a').write("""- limit: the cleanup fixture assumes no module-wide fixture seeds `.env` or `config.yaml` in the shared fake HOME (N4).
-- limit: two tests assume a runner is not stalled for about 2 s at one instant (O2).
-- limit: the "committed output is current" checks do not see a new file that `.gitignore` matches (N1).
-""")
-E
-printf '%s\n' '' '## report-neon-r2.md' '' '~~~~~~' >> $P/findings.md; cat report-neon-r2.md >> $P/findings.md; echo '~~~~~~' >> $P/findings.md
-cd $R/fix; git fetch -q origin; git checkout -q ci/xdist; git merge -q --ff-only origin/ci/xdist; D=docs/reviews/2026-12-25-faster-ci; mkdir -p $D; cp $P/*.md $D/; cp $R/brief-r*.md $D/
-for f in neon-r1 opus-correctness-r1 fable-fit-r1 neon-r2; do { echo '~~~~~~'; cat $R/report-$f.md; echo '~~~~~~'; } > $D/report-$f.md; done
-sed -i '' -E 's#/Users/[a-z]+/#~/#g' $D/*.md
-sed -i '' 's/The owner is a product manager and CEO, not a developer: he reads the PR descriptions and decides on them\./The owner reads the PR descriptions, not the code, and decides on them./' $D/brief-r1-fit.md
-cat >> docs/reviews/declined.md <<'E'
-- 2026-12-25, faster-ci round 1, Gemini 4 Neon (N2), `.github/workflows/ci.yml` @ e289902: "a write-scoped token could reach the new setup-uv action". REFUTED: the repository's default workflow token is read-only (GitHub API, 2026-12-25). The file now sets it to read anyway.
-- 2026-12-25, faster-ci round 1, Gemini 4 Neon (N3), setup-uv @ e289902: "uv's cache may be silently on and hide a source-build break". REFUTED: the default is documented and logged, and the package job installs with pip and no cache on every run.
-- 2026-12-25, faster-ci round 1, Gemini 4 Neon (N4), `tests/conftest.py` cleanup fixture @ da8430c: "would delete files seeded by a module-wide fixture, and hides tests that leave things behind". Limit: no such fixture exists; the other leftovers were traced and harmless in 22 varied runs.
-- 2026-12-25, faster-ci round 1, Gemini 4 Neon (N5), ci.yml @ e289902: "setup-python or setup-uv's python-version is redundant". REFUTED: the logs show uv using setup-python's interpreter, with nothing downloaded twice.
-- 2026-12-25, faster-ci round 1, claude-fable-5-2 (F4, in part), ci.yml desktop job @ da8430c: "plain -n auto could make Windows fail at random". REFUTED: 12 shuffled Windows runs passed, and `--dist loadfile` doubled the step.
-- 2026-12-25, faster-ci round 1, claude-opus-5-6 (O2), `tests/test_tray.py` lock test and `tests/test_batch_timeout.py` @ da8430c: "thin timing margins on a busy runner". Limit: not reproduced in 40 loops under heavy load; revisit if a runner ever fails on one of them.
-E
-grep -rnE "/Users/|rishmadaan@|\\\$20|craftedvisions|kraftedx" $D | head; node ~/digos/mycroft/tools/review-log-check.js $PWD/$D; ../probe/.venv/bin/python scripts/check-docs.py | tail -1
-git add -A; git diff --cached --stat | tail -20; git commit -qm "Record: independent review of the CI speed-up pull requests
+### 1. Round 1 findings status
+- **N1: FIXED.** All four freshness gates ([ci.yml:92-96](~/.review-runs/2026-12-25-faster-ci/repo/.github/workflows/ci.yml:92-96), [ci.yml:112-116](~/.review-runs/2026-12-25-faster-ci/repo/.github/workflows/ci.yml:112-116), [publish.yml:42-47](~/.review-runs/2026-12-25-faster-ci/repo/.github/workflows/publish.yml:42-47), [publish.yml:71-75](~/.review-runs/2026-12-25-faster-ci/repo/.github/workflows/publish.yml:71-75)) now run `git add --intent-to-add` then `git diff --exit-code HEAD`, catching new, modified, and deleted files.
+- **N2: FIXED.** Top-level `permissions: contents: read` is set in [ci.yml:8-9](~/.review-runs/2026-12-25-faster-ci/repo/.github/workflows/ci.yml:8-9).
+- **N6: FIXED.** [pyproject.toml:68](~/.review-runs/2026-12-25-faster-ci/repo/pyproject.toml:68) now names `pytest -n auto --dist loadfile`.
+- **F1: FIXED.** [2026-12-25-faster-ci.md](~/.review-runs/2026-12-25-faster-ci/repo/docs/building/journal/2026-12-25-faster-ci.md) and [_index.md:5](~/.review-runs/2026-12-25-faster-ci/repo/docs/building/_index.md:5) attribute each fix to its PR (#32 to #38), avoid claiming merge state, drop the "under a minute" claim, and qualify Blacksmith/Depot with "while the repository is under a personal account".
+- **F2: FIXED.** The journal table and follow-up paragraph accurately describe the intermittent npm delay (26 to 51 s in most runs since 2026-11-13, 5 to 12 s in the rest, 2 to 8 s before, 3 s without audit).
+- **F4: FIXED.** The journal distinguishes `--dist loadfile` (full suite) from plain `-n auto` on the desktop job and explains why, backed by the 12 shuffled Windows runs in [proof.md:25](~/.review-runs/2026-12-25-faster-ci/packet/proof.md:25).
+- **F7: FIXED.** The journal specifies "3 of the 58 pull request runs from 2026-10-01 to 2026-12-25".
+- **N3: DECLINED-OK.** `setup-uv` cache default `"auto"` is documented and logged as on, and `package` plus `publish.yml` still exercise uncached pip installs.
+- **N4: DECLINED-OK.** No module-wide fixture seeds `.env` or `config.yaml`, and remaining leftovers were traced and passed 22 varied runs.
+- **N5: DECLINED-OK.** Run logs confirm the venv reuses `setup-python`'s interpreter without a duplicate download.
 
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"; git push origin ci/xdist 2>&1 | tail -1
+### 2. Paper stress-test of `git add --intent-to-add` + `git diff --exit-code HEAD`
+- **PR merge checkout and tag checkout:** Both check out a valid detached `HEAD` (even at `fetch-depth: 1`). `git diff HEAD` reads only `HEAD`'s tree and the working tree, needing no parent commits. Clean exits 0; dirty exits 1.
+- **Renamed file:** `git add -N` removes the old tracked path from the index and marks the new path intent-to-add. Comparing against `HEAD` sees the rename (or delete + add) and exits 1, even for identical contents (e.g. hashed Vite bundles).
+- **Binary file:** Exits 1 on added, modified, or deleted binaries; exits 0 when unchanged. Also exits 1 for a new 0-byte file because the path is absent in `HEAD`.
+- **Mode-changed file:** On `ubuntu-latest` (`core.fileMode=true`), executable-bit drift (`100644` vs `100755`) exits 1.
+- **Ignored file:** Passing a directory to `git add --intent-to-add` silently skips untracked files matching `.gitignore`, so `git diff --exit-code HEAD` exits 0.
+- **Clean vs dirty summary:** Cannot fail on a clean deterministic tree (and leaves the index untouched for the subsequent `check-docs.py` step in `ci.yml`). Can pass on a dirty tree only for a new untracked file matched by `.gitignore` (already noted as a limit in [proof.md:21](~/.review-runs/2026-12-25-faster-ci/packet/proof.md:21)) or an empty untracked directory.
+
+### 3. `permissions: contents: read` in `ci.yml`
+No step can break. Every job only checks out code (`contents: read`), installs packages from PyPI/npm, runs local linters/tests/builds, or uses Actions caching (`setup-node`, `setup-uv`), which authenticates via the Actions runtime token rather than `GITHUB_TOKEN` permissions.
+
+### 4. New defects
+Nothing new. No code or journal defects were introduced by the round 1 fixes.
 ~~~~~~

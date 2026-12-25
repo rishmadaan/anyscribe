@@ -34,7 +34,7 @@ Diff r2:  8 files changed, 262 insertions(+), 73 deletions(-)
 | F7 | 1 | Fable | nit | UPHELD | The 58 are pull request runs; the entry did not say so | |
 | F8 | 1 | Fable | nit | UPHELD | Goes in #38's risk line | |
 
-Exceptions, named: the GPT models were out of quota, so the pass the roster reserves for Astra at size L did not run, and the owner chose the reviewers. #32, #33, #34 and #37 were reviewed only by Claude models, the builder's own family. The Claude reviewers ran with the session's instruction files loaded.
+Exceptions, named: no GPT model was available, so the pass the roster reserves for Astra at size L did not run, and the owner chose the reviewers. #32, #33, #34 and #37 were reviewed only by Claude models, the builder's own family. The Claude reviewers ran with the session's instruction files loaded.
 Minutes are approximate for Neon. Opus ran past its 20-minute budget.
 Closed after round 2, clean. After the re-check, only this record was added to #35; no reviewer read it. Final combined run 51829308803 and release rehearsal 51829308777: all jobs green, slowest job 39 s.
 Pending owner check: the first real release after #38 reaches PyPI.

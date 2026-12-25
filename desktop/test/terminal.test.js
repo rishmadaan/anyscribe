@@ -443,6 +443,15 @@ test('turnOff after ours was deleted: asks before putting the old one back', asy
   assert.equal(fs.existsSync(cmdPath(h)), false);
 });
 
+test('turnOff when it was never on changes nothing', async () => {
+  const h = home({ dirs: ['.local/bin'] });
+  pipCopy(h);
+  const r = await terminal.turnOff(ctx(h));
+  assert.equal(r.ok, true);
+  assert.equal(r.state, 'other-copy');
+  assert.equal(read(cmdPath(h)), '#!/usr/bin/python3\n# pip console script\nimport sys\n');
+});
+
 // ---- the skill ----
 
 test('the skill: installed with Claude Code, never without it (no surprise skill)', async () => {

@@ -28,10 +28,22 @@ os.environ["USERPROFILE"] = _ISOLATED_HOME  # Windows
 
 
 import json  # noqa: E402
+import socketserver  # noqa: E402
 import threading  # noqa: E402
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
 
 import pytest  # noqa: E402
+
+
+class _LocalServer(ThreadingHTTPServer):
+    """HTTPServer without its reverse-DNS lookup of 127.0.0.1 (socket.getfqdn).
+
+    That lookup blocked for about 35 s on GitHub's macOS runners.
+    """
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 @pytest.fixture
@@ -65,9 +77,10 @@ def health_server():
             pass
 
     Ctl.posts = []
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = _LocalServer(("127.0.0.1", 0), Handler)
     Ctl.port = server.server_address[1]
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    # shutdown() waits out one poll, 0.5 s by default, on every test that uses this.
+    threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
     yield Ctl
     server.shutdown()
     server.server_close()

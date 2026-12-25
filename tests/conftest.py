@@ -26,6 +26,12 @@ _ISOLATED_HOME = tempfile.mkdtemp(prefix="ascli-test-home-")
 os.environ["HOME"] = _ISOLATED_HOME  # macOS / Linux
 os.environ["USERPROFILE"] = _ISOLATED_HOME  # Windows
 
+# rich fixes a Console's width from COLUMNS when anyscribe is imported, so a test
+# asking for a wider terminal is ignored. GNU readline exports COLUMNS=80 into
+# pytest-xdist's workers on Linux.
+for _var in ("COLUMNS", "LINES"):
+    os.environ.pop(_var, None)
+
 
 import json  # noqa: E402
 import threading  # noqa: E402

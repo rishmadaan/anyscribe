@@ -202,6 +202,7 @@ Version lives in TWO places that must match: `src/anyscribe/__init__.py` and `py
 
 ```bash
 pytest                    # run all tests
+pytest -n auto            # same, one worker per CPU (what CI runs)
 ruff check src tests scripts  # lint (matches CI)
 ruff format src/          # format
 ```

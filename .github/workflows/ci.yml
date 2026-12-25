@@ -32,7 +32,7 @@ jobs:
         run: ruff check src tests scripts
 
       - name: Test
-        run: pytest
+        run: pytest -n auto --dist worksteal
 
       - name: Build package
         run: python -m build
@@ -108,7 +108,7 @@ jobs:
           python -m pip install -e ".[dev,tray]"
 
       - name: Desktop-mode tests
-        run: pytest tests/test_desktop.py tests/test_launcher.py tests/test_tray.py tests/test_autostart_route.py -v
+        run: pytest tests/test_desktop.py tests/test_launcher.py tests/test_tray.py tests/test_autostart_route.py -n auto -v
 
       - name: Parse-check install.ps1
         if: runner.os == 'Windows'

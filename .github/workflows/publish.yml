@@ -34,7 +34,7 @@ jobs:
         run: ruff check src tests scripts
 
       - name: Test
-        run: pytest
+        run: pytest -n auto --dist worksteal
 
       - name: Install frontend dependencies
         working-directory: ui

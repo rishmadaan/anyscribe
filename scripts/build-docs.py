@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render docs/user/*.md to committed HTML under landing/docs/.
+"""Render docs/user/*.md to committed HTML under landing/docs/, plus landing/sitemap.xml.
 
 Idempotent: no timestamps, no randomness. CI re-runs this and fails on diff.
 """
@@ -16,6 +16,7 @@ import markdown
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "docs" / "user"
 OUT = ROOT / "landing" / "docs"
+SITE = "https://anyscribe.vercel.app"
 
 # Door order — drives index.html ordering and nav
 PAGES = ["agents", "getting-started", "commands", "providers", "configuration", "troubleshooting"]
@@ -88,6 +89,7 @@ TEMPLATE = """<!doctype html>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>{title} — anyscribe docs</title>
+<link rel="canonical" href="{url}" />
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230E0D0B'/><circle cx='16' cy='16' r='4.5' fill='%23F5A524'/></svg>" />
 <style>{style}</style>
 </head>
@@ -127,7 +129,9 @@ def render(stem: str) -> str:
     text = MD_LINK.sub(r"](/docs/\1\2)", text)  # sibling .md links → clean URLs
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"])
     title = html.escape(meta.get("title") or NAV_LABELS.get(stem, stem))
-    return TEMPLATE.format(title=title, style=STYLE, nav=nav_html(stem), body=body)
+    return TEMPLATE.format(
+        title=title, url=f"{SITE}/docs/{stem}", style=STYLE, nav=nav_html(stem), body=body
+    )
 
 
 def render_index() -> str:
@@ -141,7 +145,17 @@ def render_index() -> str:
         )
     body = "<h1>anyscribe docs</h1>\n<div class=\"cards\">\n" + "\n".join(cards) + "\n</div>"
     return TEMPLATE.format(
-        title="Documentation", style=STYLE, nav=nav_html("index"), body=body
+        title="Documentation", url=f"{SITE}/docs", style=STYLE, nav=nav_html("index"), body=body
+    )
+
+
+def render_sitemap() -> str:
+    urls = [f"{SITE}/", f"{SITE}/docs"] + [f"{SITE}/docs/{stem}" for stem in PAGES]
+    rows = "\n".join(f"  <url><loc>{url}</loc></url>" for url in urls)
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{rows}\n</urlset>\n"
     )
 
 
@@ -190,6 +204,7 @@ def main() -> int:
         return 1
     for name, doc in pages.items():
         (OUT / f"{name}.html").write_text(doc)
+    (OUT.parent / "sitemap.xml").write_text(render_sitemap())
     print(f"rendered {len(PAGES)} pages + index → {OUT}")
     return 0
 

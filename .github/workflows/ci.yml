@@ -113,8 +113,8 @@ jobs:
 
       - name: Committed HTML matches sources
         run: |
-          git add --intent-to-add -- landing/docs
-          git diff --exit-code HEAD -- landing/docs
+          git add --intent-to-add -- landing/docs landing/sitemap.xml
+          git diff --exit-code HEAD -- landing/docs landing/sitemap.xml
 
       - name: Version + capability drift gates
         run: python scripts/check-docs.py

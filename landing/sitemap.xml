@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://anyscribe.vercel.app/</loc></url>
+  <url><loc>https://anyscribe.vercel.app/docs</loc></url>
+  <url><loc>https://anyscribe.vercel.app/docs/agents</loc></url>
+  <url><loc>https://anyscribe.vercel.app/docs/getting-started</loc></url>
+  <url><loc>https://anyscribe.vercel.app/docs/commands</loc></url>
+  <url><loc>https://anyscribe.vercel.app/docs/providers</loc></url>
+  <url><loc>https://anyscribe.vercel.app/docs/configuration</loc></url>
+  <url><loc>https://anyscribe.vercel.app/docs/troubleshooting</loc></url>
+</urlset>

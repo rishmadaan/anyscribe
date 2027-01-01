@@ -43,8 +43,8 @@ jobs:
       - name: Committed HTML matches sources
         run: |
           # add -N makes git diff see new files. It also stages deletions, hence HEAD.
-          git add --intent-to-add -- landing/docs
-          git diff --exit-code HEAD -- landing/docs
+          git add --intent-to-add -- landing/docs landing/sitemap.xml
+          git diff --exit-code HEAD -- landing/docs landing/sitemap.xml
 
   frontend:
     runs-on: ubuntu-latest

@@ -101,19 +101,24 @@ Open the run on GitHub's Actions page and see which job is red.
   `publish` is red at "Verify version matches tag". Nothing was published. **Do not upload by hand:
   that skips the check that failed.** If it was a one-off glitch, press **Re-run failed jobs**. If it
   was real, fix it on `main` and release the next PATCH version.
-- **Every check passed and the "Publish to PyPI" step failed.** Look on PyPI first.
-  If the version is not there, press **Re-run failed jobs**. Only if that keeps failing, upload by
-  hand from a clean copy of the tag:
+- **Every check passed and `publish` is red at any other step.** Look at the version's files on PyPI
+  first: `https://pypi.org/project/anyscribe/X.Y.Z/#files`.
+  - **Version not there:** press **Re-run failed jobs**. If "Build package" keeps failing, fix it on
+    `main` and release the next PATCH version. Only if "Publish to PyPI" keeps failing, upload by hand.
+  - **Only one of its two files there** (`.whl`, `.tar.gz`): do not re-run, because PyPI refuses the
+    file it already has. Upload by hand.
+  - **Both files there, GitHub Release missing:** do not re-run. Create the release as in step 6.
 
-  ```bash
-  git clone --branch vX.Y.Z --depth 1 https://github.com/rishmadaan/anyscribe.git /tmp/anyscribe-release
-  cd /tmp/anyscribe-release
-  python -m build
-  twine check dist/*
-  twine upload dist/*
-  ```
-- **The version is on PyPI but the GitHub Release is missing.** Do not re-run; create the release as
-  in step 6.
+To upload by hand, build from a clean copy of the tag:
+
+```bash
+rm -rf /tmp/anyscribe-release
+git clone --branch vX.Y.Z --depth 1 https://github.com/rishmadaan/anyscribe.git /tmp/anyscribe-release
+cd /tmp/anyscribe-release
+python -m build
+twine check dist/*
+twine upload --skip-existing dist/*
+```
 
 ---
 
@@ -175,7 +180,7 @@ anyscribe --version
 |----------|-----------|
 | Uploaded with a bug | Release a PATCH (X.Y.Z+1) immediately |
 | Wrong version number | Can't undo — release the correct version as the next bump |
-| Upload fails with 403 | API token expired — regenerate at pypi.org, update ~/.pypirc |
-| Upload fails with 400 | Version already exists — you need a new version number |
+| Upload by hand fails with 403 | API token expired — regenerate at pypi.org, update ~/.pypirc |
+| Upload fails with 400 | That file already exists on PyPI. If the publish workflow failed, see [If the Publish Workflow Fails](#if-the-publish-workflow-fails); otherwise release a new version number |
 | `anyscribe` command not found after install | Check `[project.scripts]` in pyproject.toml, rebuild; on Windows try `python -m anyscribe --version` |
 | Tests pass locally but package broken | Before tagging, build and install the wheel in a clean venv: `rm -rf dist && python -m build && pip install dist/*.whl`; step 5 checks the published copy |

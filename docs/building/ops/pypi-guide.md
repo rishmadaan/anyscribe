@@ -218,7 +218,7 @@ The GitHub fallback can stay as a backup.
 | Problem | Cause | Fix |
 |---------|-------|-----|
 | `twine upload` fails with 403 | Token expired or wrong scope | Regenerate token, update ~/.pypirc |
-| `twine upload` fails with 400 | Version already exists on PyPI | Bump version, rebuild, re-upload |
+| `twine upload` fails with 400 | Version already exists on PyPI | That file is already published. To ship a new `anyscribe` version, run `./scripts/release.sh`; do not bump and upload by hand |
 | Package installs but `anyscribe` not found | Entry point misconfigured or Python Scripts directory is not on PATH | Check `[project.scripts]` in pyproject.toml; on Windows verify `python -m anyscribe --version` |
 | README looks broken on PyPI | Unsupported markdown or relative links | Run `twine check dist/*`, fix markdown |
 | `pip install` gets old version | pip cache | `pip install --no-cache-dir anyscribe` |

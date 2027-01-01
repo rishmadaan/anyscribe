@@ -19,7 +19,7 @@ Follow this every time you release a new version of anyscribe. Do not skip steps
 pytest
 
 # Lint
-ruff check src tests
+ruff check src tests scripts
 
 # Format
 ruff format src tests
@@ -83,7 +83,7 @@ The workflow also verifies the tag matches the package version before publishing
 
 ### Manual Alternative
 
-If you need to release without the script (or the Action fails):
+To tag without the script:
 
 ```bash
 # Bump version in __init__.py AND pyproject.toml, then:
@@ -91,13 +91,29 @@ git add src/anyscribe/__init__.py pyproject.toml
 git commit -m "Bump to vX.Y.Z"
 git tag vX.Y.Z
 git push && git push --tags
-
-# If Action failed — manual build + upload:
-rm -rf dist/
-python -m build
-twine check dist/*
-twine upload dist/*
 ```
+
+### If the Publish Workflow Fails
+
+Open the run on GitHub's Actions page and see which job is red.
+
+- **A check failed**: `python`, `frontend` or `migration` is red and `publish` is skipped, or
+  `publish` is red at "Verify version matches tag". Nothing was published. **Do not upload by hand:
+  that skips the check that failed.** If it was a one-off glitch, press **Re-run failed jobs**. If it
+  was real, fix it on `main` and release the next PATCH version.
+- **Every check passed and the "Publish to PyPI" step failed.** Look on PyPI first.
+  If the version is not there, press **Re-run failed jobs**. Only if that keeps failing, upload by
+  hand from a clean copy of the tag:
+
+  ```bash
+  git clone --branch vX.Y.Z --depth 1 https://github.com/rishmadaan/anyscribe.git /tmp/anyscribe-release
+  cd /tmp/anyscribe-release
+  python -m build
+  twine check dist/*
+  twine upload dist/*
+  ```
+- **The version is on PyPI but the GitHub Release is missing.** Do not re-run; create the release as
+  in step 6.
 
 ---
 
@@ -141,7 +157,7 @@ For when you just need the commands:
 
 ```bash
 # Pre-flight
-pytest && ruff check src tests
+pytest && ruff check src tests scripts
 
 # Release (one command does everything)
 ./scripts/release.sh X.Y.Z "description"

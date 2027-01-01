@@ -114,7 +114,7 @@ If something is wrong (bad description, missing metadata), fix it and bump the v
 
 See [release-checklist.md](release-checklist.md) for the full step-by-step process you follow every release.
 
-Normal releases: `./scripts/release.sh X.Y.Z "desc"`; the tag triggers `.github/workflows/publish.yml`, which publishes via PyPI trusted publishing (no token). Manual twine is only for the legacy `anyscribecli` shim or a failed workflow:
+Normal releases: `./scripts/release.sh X.Y.Z "desc"`; the tag triggers `.github/workflows/publish.yml`, which publishes via PyPI trusted publishing (no token). If the workflow fails, follow [If the Publish Workflow Fails](release-checklist.md#if-the-publish-workflow-fails): uploading by hand can skip the check that failed. Manual twine is otherwise only for the legacy `anyscribecli` shim:
 
 ```bash
 rm -rf dist/

@@ -90,7 +90,11 @@ def test_check_status_reports_missing_faster_whisper(tmp_path, monkeypatch):
 
 
 def test_local_ready_false_when_faster_whisper_missing():
-    with patch.object(local_setup, "faster_whisper_importable", return_value=False):
+    with (
+        patch.object(local_setup, "faster_whisper_importable", return_value=False),
+        patch.object(local_setup, "_ffmpeg_status", return_value={"ok": True, "message": "ok"}),
+        patch.object(local_setup, "any_model_runnable", return_value=True),
+    ):
         assert local_setup.local_ready() is False
 
 

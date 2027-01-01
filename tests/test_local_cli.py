@@ -169,8 +169,10 @@ def test_model_list_json_shape():
 
 
 def test_model_pull_unknown_size_exits_2():
-    result = runner.invoke(models_app, ["pull", "huge", "--json"])
+    with patch("anyscribe.cli.models_cmd.faster_whisper_importable", return_value=True):
+        result = runner.invoke(models_app, ["pull", "huge", "--json"])
     assert result.exit_code == 2
+    assert json.loads(result.stderr.strip().splitlines()[-1])["error"].startswith("unknown size")
 
 
 def test_model_pull_reports_missing_faster_whisper():

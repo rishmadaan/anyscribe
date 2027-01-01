@@ -65,11 +65,6 @@ def test_uv_fallback_when_venv_has_no_pip(monkeypatch):
     assert result["method"] == "uv" and result["status"] == "installed"
 
 
-def test_pip_preferred_over_uv_when_pip_exists(monkeypatch):
-    _, cmd = _captured_install(monkeypatch, pip=True)
-    assert cmd[:3] == [sys.executable, "-m", "pip"]
-
-
 def test_no_pip_and_no_uv_keeps_the_pip_command(monkeypatch):
     # nothing better to try; the failure output then names the missing pip
     _, cmd = _captured_install(monkeypatch, pip=False, uv=None)

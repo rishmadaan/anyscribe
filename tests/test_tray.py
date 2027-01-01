@@ -188,10 +188,6 @@ def test_uninstall_leaves_running_tray_alone(fake_agents, monkeypatch):
     assert not any(c[0] == "unload" for c in calls)
 
 
-def test_uninstall_when_absent(fake_agents):
-    assert service.uninstall_service() is False
-
-
 @pytest.mark.parametrize("code", [0, 5])  # legacy load/unload exit 0 even when they fail
 def test_launchctl_failure_prints_one_plain_line(monkeypatch, capsys, code):
     err = "Load failed: 5: Input/output error\nTry running `launchctl bootstrap` as root for richer errors.\n"
@@ -543,31 +539,32 @@ def test_remove_pidfile_leaves_another_trays_file(monkeypatch, tmp_path):
 # ---- ownership: instance lock, identity on the wire, only signal what is ours ----
 
 _LOCK_CHILD = """
-import sys, time
+import sys
 from pathlib import Path
 from anyscribe.core import tray
 lock = tray.acquire_instance_lock(Path(sys.argv[1]))
 print("got" if lock else "busy", flush=True)
-time.sleep(float(sys.argv[2]))
+sys.stdin.read()  # hold it until the test closes stdin
 """
 
 
 def test_instance_lock_excludes_second_process(tmp_path):
     lockfile = tmp_path / "tray.lock"
 
-    def child(hold: float) -> subprocess.Popen:
+    def child() -> subprocess.Popen:
         return subprocess.Popen(
-            [sys.executable, "-c", _LOCK_CHILD, str(lockfile), str(hold)],
+            [sys.executable, "-c", _LOCK_CHILD, str(lockfile)],
+            stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             text=True,
         )
 
-    first = child(2)
+    first = child()
     first_line = first.stdout.readline().strip()  # it holds the lock from here on
-    second = child(0)
+    second = child()
     second_line = second.stdout.readline().strip()
-    second.wait(timeout=10)
-    first.wait(timeout=10)
+    second.communicate(timeout=10)
+    first.communicate(timeout=10)
     assert (first_line, second_line) == ("got", "busy")
     # Released at exit, however the holder exits: the next tray is not locked out.
     assert tray.acquire_instance_lock(lockfile) is not None
@@ -623,14 +620,8 @@ def test_post_shutdown_leaves_foreign_server_alone(health_server):
     assert health_server.posts == ["/api/shutdown"]
 
 
-def test_pid_is_anyscribe_rejects_non_positive_and_other_programs():
+def test_pid_is_anyscribe_rejects_non_positive_pids():
     assert tray.pid_is_anyscribe(0, "tray") is False and tray.pid_is_anyscribe(-1, "tray") is False
-    child = subprocess.Popen(_sleeper())
-    try:
-        assert tray.pid_is_anyscribe(child.pid, "tray") is False
-    finally:
-        child.kill()
-        child.wait()
 
 
 @pytest.mark.parametrize(

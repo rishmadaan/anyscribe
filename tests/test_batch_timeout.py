@@ -59,7 +59,7 @@ def test_timeout_marks_slow_url_failed_and_continues(tmp_path, monkeypatch):
         from anyscribe.core.orchestrator import ProcessResult
 
         if "slow" in url:
-            time.sleep(2)  # exceeds the 0.1s timeout below
+            time.sleep(0.5)  # exceeds the 0.1s timeout below
         return ProcessResult(
             file_path=tmp_path / "out.md",
             title="T",

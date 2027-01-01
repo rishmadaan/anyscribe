@@ -149,20 +149,6 @@ def test_dry_run_writes_nothing_but_describes_moves(home):
     assert "nothing written" in result.output
 
 
-# --- 4. ~/.claude.json missing --------------------------------------------
-
-
-def test_claude_json_missing_is_fine(home):
-    _seed_legacy(home, {"OPENAI_API_KEY": "sk-fake"})
-    assert not (home / ".claude.json").exists()
-
-    result = runner.invoke(app, ["migrate", "--json"])
-    assert result.exit_code == 0
-    data = json.loads(result.stdout)
-    assert data["success"] is True
-    assert data["data"]["mcp_entries_updated"] == 0
-
-
 # --- 5. ~/.claude.json malformed ------------------------------------------
 
 

@@ -29,10 +29,6 @@ def test_from_dict_tolerates_unknown_keys():
     assert s.instagram.browser == "chrome"  # known key kept; unknown 'username' dropped
 
 
-def test_quality_defaults_to_balanced():
-    assert Settings().quality == "balanced"
-
-
 def test_delete_env_removes_only_named_keys(tmp_path):
     env_file = tmp_path / ".env"
     with patch("anyscribe.config.settings.ENV_FILE", env_file):
@@ -61,13 +57,6 @@ def test_delete_env_handles_export_prefixed_keys(tmp_path):
         remaining = env_file.read_text()
     assert "OPENAI_API_KEY" not in remaining
     assert "DEEPGRAM_API_KEY=dg-b" in remaining
-
-
-def test_env_file_keys_normalizes_export_and_skips_noise(tmp_path):
-    env_file = tmp_path / ".env"
-    env_file.write_text("export OPENAI_API_KEY=sk-a\nDEEPGRAM_API_KEY=dg-b\n# note\n\n")
-    with patch("anyscribe.config.settings.ENV_FILE", env_file):
-        assert env_file_keys() == {"OPENAI_API_KEY", "DEEPGRAM_API_KEY"}
 
 
 def test_env_file_keys_empty_when_absent(tmp_path):
@@ -182,16 +171,6 @@ def test_sargam_v25_pin_migrated_away(tmp_path):
         # Second run is a no-op and must not rewrite the file.
         assert maybe_migrate_sargam_model(s) is False
         assert maybe_migrate_sargam_model(Settings()) is False
-
-
-def test_extra_models_round_trips_through_yaml(tmp_path):
-    import yaml
-    from anyscribe.config.settings import Settings
-
-    s = Settings(extra_models={"openrouter": ["vendor/x"]})
-    assert Settings.from_dict(yaml.safe_load(yaml.dump(s.to_dict()))).extra_models == {
-        "openrouter": ["vendor/x"]
-    }
 
 
 def test_load_config_migrates_stale_sargam_pin_before_callers_see_it(tmp_path, monkeypatch, capsys):

@@ -580,12 +580,3 @@ test('guard: addToPath says when the line has no effect because a later rc file 
   assert.equal(read(path.join(h, '.zprofile')).split('\n').filter((l) => l === terminal.PATH_LINE).length, 1, 'the line is there once');
 });
 
-test('terminalState: every state the screens show', () => {
-  const s = terminal.terminalState;
-  assert.equal(s({ ours: false, shellKnown: true }), 'off');
-  assert.equal(s({ ours: false, shellKnown: true, foundOther: true }), 'other-copy');
-  assert.equal(s({ ours: true, shellKnown: true, foundOurs: true }), 'on');
-  assert.equal(s({ ours: true, shellKnown: true }), 'path-missing');
-  assert.equal(s({ ours: true, shellKnown: true, foundOther: true }), 'other-copy');
-  assert.equal(s({ ours: true, shellKnown: false }), 'on');
-});

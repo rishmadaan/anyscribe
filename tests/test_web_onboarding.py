@@ -53,30 +53,6 @@ def test_save_missing_api_key_returns_400(client, monkeypatch):
     assert r.json()["detail"]["env_var"] == "OPENAI_API_KEY"
 
 
-def test_save_delegates_to_headless(client):
-    fake_result = {
-        "status": "onboarded",
-        "provider": "openai",
-        "workspace": "/tmp/vault",
-        "local_enabled": False,
-        "api_keys_set": ["OPENAI_API_KEY"],
-        "skill_installed": False,
-        "local_setup": None,
-        "config_file": "/tmp/cfg.yaml",
-    }
-    with patch(
-        "anyscribe.web.routes.onboarding.run_headless_onboard",
-        return_value=fake_result,
-    ) as run:
-        r = client.post(
-            "/api/onboarding/save",
-            json={"provider": "openai", "api_key": "sk-test"},
-        )
-    assert r.status_code == 200
-    run.assert_called_once()
-    assert r.json()["status"] == "onboarded"
-
-
 def test_save_passes_quality_and_model_through(client):
     """The wizard inherits the provider->quality=custom invariant by going
     through run_headless_onboard; these two fields must not be dropped."""

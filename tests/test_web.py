@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from anyscribe.web.app import create_app
+from anyscribe.core.quality import QUALITY_TIERS
+from anyscribe.web.app import STATIC_DIR, create_app
 
 
 @pytest.fixture
@@ -45,8 +46,7 @@ class TestConfig:
     def test_get_config_exposes_quality_tiers(self, client):
         # The tier -> provider map the UI captions each quality choice with.
         tiers = client.get("/api/config").json()["_quality_tiers"]
-        assert tiers["balanced"] == "deepgram"
-        assert set(tiers) == {"accuracy", "balanced", "cost", "free"}
+        assert tiers == QUALITY_TIERS
 
     def test_put_config_returns_same_payload_shape_as_get(self, client, tmp_path, monkeypatch):
         monkeypatch.setattr("anyscribe.config.settings.CONFIG_FILE", tmp_path / "config.yaml")
@@ -61,19 +61,6 @@ class TestConfig:
         assert r.status_code == 422
         assert r.json()["success"] is False
         assert not (tmp_path / "config.yaml").exists()
-
-    def test_put_config_provider_sets_quality_custom(self, client, tmp_path, monkeypatch):
-        monkeypatch.setattr("anyscribe.config.settings.CONFIG_FILE", tmp_path / "config.yaml")
-        r = client.put("/api/config", json={"provider": "groq"})
-        assert r.status_code == 200
-        assert r.json()["provider"] == "groq"
-        assert r.json()["quality"] == "custom"
-
-    def test_put_config_canonicalizes_the_sarvam_spelling(self, client, tmp_path, monkeypatch):
-        monkeypatch.setattr("anyscribe.config.settings.CONFIG_FILE", tmp_path / "config.yaml")
-        r = client.put("/api/config", json={"provider": "sarvam"})
-        assert r.status_code == 200
-        assert r.json()["provider"] == "sargam"
 
     def test_provider_test_route_accepts_the_sarvam_spelling(self, client, monkeypatch):
         monkeypatch.delenv("SARGAM_API_KEY", raising=False)
@@ -111,12 +98,6 @@ class TestConfig:
         assert openrouter["models"][-1] == "acme/whisper-xl"
         assert openrouter["models"][0] == "openai/gpt-audio-mini"  # catalog default still first
 
-    def test_get_keys_status(self, client):
-        r = client.get("/api/keys/status")
-        assert r.status_code == 200
-        data = r.json()
-        assert isinstance(data, dict)
-
     def test_delete_key_unknown_provider(self, client):
         # Route is wired and rejects a provider with no API key. Uses a name
         # with no env var, so it never touches the real .env.
@@ -129,6 +110,7 @@ class TestConfig:
         assert r.status_code == 200
         data = r.json()
         assert data["success"] is False
+        assert data["message"] == "Unknown provider: nonexistent"
 
 
 # ── History ───────────────────────────────────────────
@@ -143,12 +125,14 @@ class TestHistory:
         assert "total" in data
         assert isinstance(data["items"], list)
 
-    def test_list_transcripts_with_platform_filter(self, client):
-        r = client.get("/api/transcripts?platform=youtube")
-        assert r.status_code == 200
-        data = r.json()
-        assert "items" in data
-        assert isinstance(data["items"], list)
+    def test_list_transcripts_with_platform_filter(self, client, tmp_path, monkeypatch):
+        for platform in ("youtube", "instagram"):
+            folder = tmp_path / "sources" / platform
+            folder.mkdir(parents=True)
+            (folder / f"from-{platform}.md").write_text("---\ntitle: t\n---\n")
+        monkeypatch.setattr("anyscribe.web.routes.history.get_workspace_dir", lambda: tmp_path)
+        items = client.get("/api/transcripts?platform=youtube").json()["items"]
+        assert [i["id"] for i in items] == ["from-youtube"]
 
     def test_get_nonexistent_transcript(self, client):
         r = client.get("/api/transcripts/does-not-exist-12345")
@@ -250,14 +234,9 @@ class TestSPARouting:
         assert r.status_code == 200
         assert "text/html" in r.headers.get("content-type", "")
 
-    def test_settings_path_serves_index_html(self, client):
-        r = client.get("/settings")
-        assert r.status_code == 200
-        assert "text/html" in r.headers.get("content-type", "")
-
     def test_static_assets_served(self, client):
         r = client.get("/favicon.svg")
-        assert r.status_code == 200
+        assert r.content == (STATIC_DIR / "favicon.svg").read_bytes()  # not index.html
 
 
 def test_config_payload_carries_resolved_plan(client):

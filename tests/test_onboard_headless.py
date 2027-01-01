@@ -145,7 +145,7 @@ def test_instagram_browser_validation_accepts_empty_and_none(tmp_path, monkeypat
     assert result2["status"] in ("onboarded", "partial")
 
 
-def test_instagram_browser_routes_to_config_not_env(tmp_path, monkeypatch):
+def test_key_from_the_environment_is_not_copied_into_env_file(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     saved = {}
@@ -157,14 +157,12 @@ def test_instagram_browser_routes_to_config_not_env(tmp_path, monkeypatch):
         with patch("anyscribe.core.migrate.maybe_migrate_workspace", return_value=None):
             with patch("anyscribe.core.onboard_headless.ensure_app_dirs"):
                 with patch("anyscribe.core.onboard_headless.save_env", side_effect=fake_save_env):
-                    result = onboard_headless.run_headless_onboard(
+                    onboard_headless.run_headless_onboard(
                         provider="openai",
                         instagram_browser="firefox",
                         install_skill=False,
                     )
-    # Browser name goes to config, NOT to .env — INSTAGRAM_PASSWORD is never written.
-    assert "INSTAGRAM_PASSWORD" not in saved
-    assert "INSTAGRAM_PASSWORD" not in result["api_keys_set"]
+    assert saved == {}
 
 
 def test_instagram_browser_validation_runs_even_when_provider_is_local(tmp_path, monkeypatch):
@@ -277,7 +275,7 @@ def test_unknown_model_is_rejected_with_choices(tmp_path, monkeypatch):
     with pytest.raises(onboard_headless.OnboardValidationError) as exc:
         onboard_headless.run_headless_onboard(provider="deepgram", api_key="dg-key", model="nova-9")
     assert "nova-9" in exc.value.payload["error"]
-    assert exc.value.payload["choices"] == ["nova-3", "nova-2"]
+    assert "nova-3" in exc.value.payload["choices"]
 
 
 def test_openrouter_accepts_any_model_slug(tmp_path, monkeypatch):

@@ -114,7 +114,7 @@ If something is wrong (bad description, missing metadata), fix it and bump the v
 
 See [release-checklist.md](release-checklist.md) for the full step-by-step process you follow every release.
 
-Normal releases: `./scripts/release.sh X.Y.Z "desc"`; the tag triggers `.github/workflows/publish.yml`, which publishes via PyPI trusted publishing (no token). Manual twine is only for the legacy `anyscribecli` shim or a failed workflow:
+Normal releases: `./scripts/release.sh X.Y.Z "desc"`; the tag triggers `.github/workflows/publish.yml`, which publishes via PyPI trusted publishing (no token). If the workflow fails, follow [If the Publish Workflow Fails](release-checklist.md#if-the-publish-workflow-fails): uploading by hand can skip the check that failed. Manual twine is otherwise only for the legacy `anyscribecli` shim:
 
 ```bash
 rm -rf dist/
@@ -218,7 +218,7 @@ The GitHub fallback can stay as a backup.
 | Problem | Cause | Fix |
 |---------|-------|-----|
 | `twine upload` fails with 403 | Token expired or wrong scope | Regenerate token, update ~/.pypirc |
-| `twine upload` fails with 400 | Version already exists on PyPI | Bump version, rebuild, re-upload |
+| `twine upload` fails with 400 | Version already exists on PyPI | That file is already published. To ship a new `anyscribe` version, run `./scripts/release.sh`; do not bump and upload by hand |
 | Package installs but `anyscribe` not found | Entry point misconfigured or Python Scripts directory is not on PATH | Check `[project.scripts]` in pyproject.toml; on Windows verify `python -m anyscribe --version` |
 | README looks broken on PyPI | Unsupported markdown or relative links | Run `twine check dist/*`, fix markdown |
 | `pip install` gets old version | pip cache | `pip install --no-cache-dir anyscribe` |

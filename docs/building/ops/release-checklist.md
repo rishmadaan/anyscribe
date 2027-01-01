@@ -19,7 +19,7 @@ Follow this every time you release a new version of anyscribe. Do not skip steps
 pytest
 
 # Lint
-ruff check src tests
+ruff check src tests scripts
 
 # Format
 ruff format src tests
@@ -83,7 +83,7 @@ The workflow also verifies the tag matches the package version before publishing
 
 ### Manual Alternative
 
-If you need to release without the script (or the Action fails):
+To tag without the script:
 
 ```bash
 # Bump version in __init__.py AND pyproject.toml, then:
@@ -91,12 +91,33 @@ git add src/anyscribe/__init__.py pyproject.toml
 git commit -m "Bump to vX.Y.Z"
 git tag vX.Y.Z
 git push && git push --tags
+```
 
-# If Action failed — manual build + upload:
-rm -rf dist/
+### If the Publish Workflow Fails
+
+Open the run on GitHub's Actions page and see which job is red.
+
+- **A check failed**: `python`, `frontend` or `migration` is red and `publish` is skipped, or
+  `publish` is red at "Verify version matches tag". Nothing was published. **Do not upload by hand:
+  that skips the check that failed.** If it was a one-off glitch, press **Re-run failed jobs**. If it
+  was real, fix it on `main` and release the next PATCH version.
+- **Every check passed and `publish` is red at any other step.** Look at the version's files on PyPI
+  first: `https://pypi.org/project/anyscribe/X.Y.Z/#files`.
+  - **Version not there:** press **Re-run failed jobs**. If "Build package" keeps failing, fix it on
+    `main` and release the next PATCH version. Only if "Publish to PyPI" keeps failing, upload by hand.
+  - **Only one of its two files there** (`.whl`, `.tar.gz`): do not re-run, because PyPI refuses the
+    file it already has. Upload by hand.
+  - **Both files there, GitHub Release missing:** do not re-run. Create the release as in step 6.
+
+To upload by hand, build from a clean copy of the tag:
+
+```bash
+rm -rf /tmp/anyscribe-release
+git clone --branch vX.Y.Z --depth 1 https://github.com/rishmadaan/anyscribe.git /tmp/anyscribe-release
+cd /tmp/anyscribe-release
 python -m build
 twine check dist/*
-twine upload dist/*
+twine upload --skip-existing dist/*
 ```
 
 ---
@@ -141,7 +162,7 @@ For when you just need the commands:
 
 ```bash
 # Pre-flight
-pytest && ruff check src tests
+pytest && ruff check src tests scripts
 
 # Release (one command does everything)
 ./scripts/release.sh X.Y.Z "description"
@@ -159,7 +180,7 @@ anyscribe --version
 |----------|-----------|
 | Uploaded with a bug | Release a PATCH (X.Y.Z+1) immediately |
 | Wrong version number | Can't undo — release the correct version as the next bump |
-| Upload fails with 403 | API token expired — regenerate at pypi.org, update ~/.pypirc |
-| Upload fails with 400 | Version already exists — you need a new version number |
+| Upload by hand fails with 403 | API token expired — regenerate at pypi.org, update ~/.pypirc |
+| Upload fails with 400 | That file already exists on PyPI. If the publish workflow failed, see [If the Publish Workflow Fails](#if-the-publish-workflow-fails); otherwise release a new version number |
 | `anyscribe` command not found after install | Check `[project.scripts]` in pyproject.toml, rebuild; on Windows try `python -m anyscribe --version` |
 | Tests pass locally but package broken | Before tagging, build and install the wheel in a clean venv: `rm -rf dist && python -m build && pip install dist/*.whl`; step 5 checks the published copy |
